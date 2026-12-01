@@ -1,10 +1,28 @@
 # Autonomy Gaps — Daily Audit
 
 > "What would I need to do this autonomously?"
-> Updated: 2026-11-30 (220th pass)
+> Updated: 2026-12-01 (221st pass)
 
 ---
 
+## Daily Audit Snapshot — 2026-12-01 (self-improvement-audit-daily, 03:16 UTC)
+
+### PR review
+- **Status:** Exact-head behavior/CI coverage, reconciliation of every finding and authorized delivery remain task-specific requirements. Saved 11-30 evidence adds a shared prerequisite hazard: exhausted GitHub quota can masquerade as invalid credentials. Next actual review: retain the access guard's reason, then reconcile current owner requirements and findings against the tested head. No live PR, account or permission check was performed here; cached guard fixtures are not current access evidence.
+
+### CI fix
+- **Status:** Repaired a concrete runbook mismatch: Step 0b of scripts/ci/CRON_PROMPT.md now distinguishes the existing guard's rate-limit output from suspension/inaccessibility despite their shared exit 2, stops before detector/gh work for either and forbids credential replacement based only on misleading auth output. Two isolated cached-state cases pass without invoking gh; guard-coverage check passes. This is prompt-level classification guidance only: script-level fail-safes retain the legacy suspension marker and generic 403/blocked guard labels remain imprecise. Next authorized fix: preserve the actual access reason, raw-job evidence, duplicate-work check, comparable trigger/baseline and task-required current-head outcomes. Saved 11-30 detector clean results cover their deduplicated scope, not all CI. No detector/tracker mutation or CI rerun.
+
+### Spec implementation
+- **Status:** Fresh read-only source-cache check passes at clean 36888ee87 with tests-history age 4/14 days; generatedFixturesVerified=false. Next actual implementation: select/pin the task revision, preserve generation-time provenance and installed-fixture mapping, and record executed counts plus relevant paths. A saved upstream merge does not establish release-tag ancestry or installed-fixture coverage. No source refresh, fixture generation or Lodestar tests.
+
+### Devnet debugging
+- **Status:** Saved 12-01 02:18 monitor evidence reports all 25 Lodestar at sampled canonical head across three finalizing networks; this audit did not re-probe networks, targets or query execution. Expected-source coverage before empty-search conclusions, native label discovery, schema-helper adoption and verified fleet receipt remain concrete requirements; owner-gated delivery repair remains parked. Next authorized investigation: collect fresh target/query evidence and run the existing offline coverage checker on independently expected streams before interpreting absent errors. No new incident inferred from historical gaps.
+
+### Audit workflow
+- **Status:** Implemented independently design-reviewed CI access-reason guidance after the saved 11-30 quota incident; verified two cached guard paths and existing guard coverage without live GitHub access. Read-only spec-source readiness passes; other evidence is explicitly attributed. Report: notes/autonomy-audit-2026-12-01-review.md; private evidence: memory/autonomy-audit/2026-12-01/. This documentation repair does not enforce downstream reason propagation. No new automation/skill, installs, credentials, Gateway/config/scheduler changes, restarts, product patch/tests, detector/tracker mutation, CI rerun, fleet operation, commit/push or external post.
+
+---
 ## Daily Audit Snapshot — 2026-11-30 (self-improvement-audit-daily, 03:16 UTC)
 
 ### PR review

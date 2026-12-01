@@ -33,11 +33,20 @@ cd ~/.openclaw/workspace && scripts/github/check-github-guard-coverage.sh
 ```
 
 - Exit 0 → GitHub accessible; continue to Step 1.
-- Exit 2 → GitHub suspended. Reply with exactly `GITHUB_SUSPENDED_SKIP` and stop. Do not run the detector or attempt any `gh` calls.
+- Exit 2 with `GITHUB_ACCESS: rate-limited` → transient quota limit. Reply with exactly `GITHUB_RATE_LIMITED_SKIP` and stop.
+- Exit 2 with `GITHUB_ACCESS: suspended` → guard-reported suspension/inaccessibility. Reply with exactly `GITHUB_SUSPENDED_SKIP` and stop; this label alone does not independently prove account suspension.
+- Any other exit-2 detail → report GitHub inaccessible/unknown with the exact guard output and stop without inferring suspension.
 - Exit 1 → Unexpected error. Log the error output and stop.
 
-The detector also has the same script-level guard as a fail-safe, but Step 0b
-stays mandatory so suspended runs skip before loading/scanning CI state.
+For every exit-2 result, do not run the detector or attempt further `gh` calls;
+leave retry timing to the guard cache and the next scheduled run. Quota exhaustion
+can make `gh auth status` report "token invalid"; that message alone does not
+establish invalid credentials. Do not log in or replace credentials on that basis.
+
+The detector also has the same script-level guard as a fail-safe, but retains the
+legacy `GITHUB_SUSPENDED_SKIP` marker for every exit-2 result. Step 0b stays
+mandatory so blocked runs skip before loading/scanning CI state and retain the
+guard's actual reason; this runbook change does not repair downstream labels.
 
 ## Step 0c: Detector pre-flight (MANDATORY — run before scanning CI)
 
