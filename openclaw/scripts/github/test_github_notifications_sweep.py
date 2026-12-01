@@ -59,3 +59,24 @@ assert 3943785954 in checkmark_handled
 assert 1111111111 not in checkmark_handled
 
 print("OK: '### ✅ ...' heading convention correctly closes its section's ids")
+
+# Regression: the sweep refetched every never-read thread's comments on each run
+# (296 threads on 2026-11-30), which burned most of the hourly core quota. A thread
+# is skipped only while its notification updated_at hasn't advanced past the value
+# stamped after the last successful fetch, and the stamp is taken only once the
+# activity has settled (comments API lag must not hide a just-posted comment).
+import datetime as _dt
+
+assert not module.thread_unchanged_since_last_fetch({}, "2026-11-30T20:00:00Z")
+assert not module.thread_unchanged_since_last_fetch({"last_fetched_notif_updated_at": "2026-11-30T20:00:00Z"}, None)
+assert module.thread_unchanged_since_last_fetch({"last_fetched_notif_updated_at": "2026-11-30T20:00:00Z"}, "2026-11-30T20:00:00Z")
+assert module.thread_unchanged_since_last_fetch({"last_fetched_notif_updated_at": "2026-11-30T20:00:00Z"}, "2026-11-30T19:59:59Z")
+assert not module.thread_unchanged_since_last_fetch({"last_fetched_notif_updated_at": "2026-11-30T20:00:00Z"}, "2026-11-30T20:00:01Z")
+
+_now = _dt.datetime(2026, 11, 30, 22, 0, 0, tzinfo=_dt.timezone.utc)
+assert module.notif_activity_settled("2026-11-30T21:55:00Z", _now)
+assert not module.notif_activity_settled("2026-11-30T21:55:01Z", _now)
+assert not module.notif_activity_settled(None, _now)
+assert not module.notif_activity_settled("not-a-timestamp", _now)
+
+print("OK: unchanged notification threads skip the comment refetch; stamps wait for settled activity")

@@ -478,6 +478,33 @@ def fetch_notifications() -> List[Dict[str, Any]]:
     return out
 
 
+def thread_unchanged_since_last_fetch(pr_state: Dict[str, Any], notif_updated_at: Any) -> bool:
+    """True when the notification thread hasn't advanced since the last successful fetch.
+
+    GitHub timestamps are fixed-width ISO-8601 UTC (`...Z`), so string comparison
+    orders them correctly. A missing value on either side means "fetch".
+    """
+    last = pr_state.get("last_fetched_notif_updated_at")
+    if not last or not notif_updated_at:
+        return False
+    return str(notif_updated_at) <= str(last)
+
+
+NOTIF_SETTLE_SECONDS = 300
+
+
+def notif_activity_settled(notif_updated_at: Any, now_dt: dt.datetime | None = None) -> bool:
+    """True when the thread's latest activity is old enough to trust a fetch as complete."""
+    if not notif_updated_at:
+        return False
+    try:
+        updated = dt.datetime.fromisoformat(str(notif_updated_at).replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    now_dt = now_dt or dt.datetime.now(dt.timezone.utc)
+    return (now_dt - updated).total_seconds() >= NOTIF_SETTLE_SECONDS
+
+
 def fetch_thread_comments(
     repo: str, number: int, kind: str
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]]]:
@@ -579,6 +606,14 @@ def main() -> int:
         )
         # Backfill new watermark for existing state entries
         pr_state.setdefault("last_review_body_id", 0)
+
+        # The sweep never clears thread read-state, so every never-read thread
+        # stays "new" forever (296 of them on 2026-11-30, back to 2026-08).
+        # Refetching all of their comments every run burned most of the hourly
+        # core quota. Skip the fetch while the thread hasn't changed since the
+        # last successful one.
+        if thread_unchanged_since_last_fetch(pr_state, n.get("updated_at")):
+            continue
 
         try:
             review_comments, issue_comments, review_bodies = fetch_thread_comments(repo, pr, kind)
@@ -693,6 +728,12 @@ def main() -> int:
         pr_state["last_review_comment_id"] = max_review
         pr_state["last_issue_comment_id"] = max_issue
         pr_state["last_review_body_id"] = max_review_body
+        # Record the listing's updated_at (not `now`): any comment posted after the
+        # listing bumps the thread past this value and forces a refetch next run.
+        # Only stamp once the activity has settled, so a comments API lagging the
+        # notification listing can't hide a just-posted comment behind the skip.
+        if notif_activity_settled(n.get("updated_at")):
+            pr_state["last_fetched_notif_updated_at"] = n["updated_at"]
 
     # Reminder for stale open entries (to avoid misses), throttled
     remind_delta = dt.timedelta(hours=float(args.remind_hours))
