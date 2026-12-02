@@ -1,10 +1,28 @@
 # Autonomy Gaps — Daily Audit
 
 > "What would I need to do this autonomously?"
-> Updated: 2026-12-01 (221st pass)
+> Updated: 2026-12-02 (222nd pass)
 
 ---
 
+## Daily Audit Snapshot — 2026-12-02 (self-improvement-audit-daily, 03:57 UTC)
+
+### PR review
+- **Status:** Saved overnight follow-up exposed two valid bot findings and a fork approval gate left after opening five PRs. Exact-head finding reconciliation and post-publication ownership remain concrete requirements; the CI monitor repair below does not collect or resolve bot reviews. Next actual review/follow-up: inspect all current findings and applicable owner requirements, retain current-head behavior/CI evidence, and record a verified outcome or explicit owner blocker. No bot/human-review probe or PR write here.
+
+### CI fix
+- **Status:** Repaired a demonstrated monitoring blind spot: scripts/github/monitor_open_pr_ci.py now collects current-head workflow approval gates even when check runs are absent. Fresh read-only #10875 evidence at f3340697f7371b24fa2878c68825d993064d0f5f shows six gated workflows and one successful check; offline replay returned NO_REPLY before and six gate alerts after. Shared bounded pagination/current-run selection, collision-safe workflow/event keys, run/attempt deduplication and a head recheck protect the new path; incomplete collection retains prior entries under the existing unchecked TTL. Next authorized fix: obtain maintainer approval/rerun where required, then verify task-required jobs on the resulting head. Legacy first-page check collection, bad-check supersession and absence of bot-review collection remain limitations; this monitor is not a CI-readiness verdict. No live monitor invocation, production alert-state mutation or CI action.
+
+### Spec implementation
+- **Status:** Fresh read-only source-cache check passes at clean 36888ee87 with tests-history age 5/14 days; generatedFixturesVerified=false. Next actual implementation: pin the task revision, preserve generation-time provenance and installed-fixture mapping, and record executed counts and materially distinct paths. Source readiness does not establish generated fixtures, release-tag ancestry or passing product tests. No source refresh, fixture generation or Lodestar tests.
+
+### Devnet debugging
+- **Status:** Saved 12-02 00:18 monitor evidence reports all 25 Lodestar at sampled head across three finalizing networks; an isolated other-client synchronization gap was not a Lodestar/finality-wide incident. This audit did not re-probe networks, targets or sandbox queries. Fresh target/query execution, independently expected log-source coverage, schema-helper adoption and verified delivery remain concrete requirements. Next authorized investigation: discover current endpoints/labels, collect actual query evidence and run the existing offline coverage checker before interpreting absent errors. Fleet-delivery repair remains owner-gated; no historical issue was resumed.
+
+### Audit workflow
+- **Status:** Implemented independently design/code-reviewed workflow-gate monitoring with 13 focused tests; all 51 combined monitor/shared-helper tests pass, as does GitHub guard coverage. Real saved API replay verifies the missing-check gate case without network access or production state writes; independent review caught and resolved an exact-key collision. Updated four-workflow blockers and next steps; report: notes/autonomy-audit-2026-12-02-review.md; private evidence: memory/autonomy-audit/2026-12-02/. Existing monitor entry point changed, but scheduled execution/delivery was not tested. No new automation/skill, installs, credentials, Gateway/config/scheduler changes, restarts, product patch/tests, detector/tracker mutation, CI rerun, fleet operation, commit/push or external post.
+
+---
 ## Daily Audit Snapshot — 2026-12-01 (self-improvement-audit-daily, 03:16 UTC)
 
 ### PR review

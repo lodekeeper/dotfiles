@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+"""Alert on bad check runs and workflow approval gates, not CI readiness."""
+import importlib.util
 import json
 import subprocess
 import sys
@@ -11,6 +13,13 @@ UNCHECKED_TTL = timedelta(days=14)
 GH_ACCESS_GUARD = "/home/openclaw/.openclaw/workspace/scripts/github/check-github-access.sh"
 
 BAD_CONCLUSIONS = {"failure", "cancelled", "timed_out", "action_required"}
+
+# Share bounded pagination and current-run selection with the evidence checker.
+_spec = importlib.util.spec_from_file_location(
+    "pr_ci_evidence", Path(__file__).with_name("check-pr-ci-evidence.py")
+)
+ci_evidence = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(ci_evidence)
 
 
 def bail_if_github_suspended(silent_signal: str = "NO_REPLY") -> None:
@@ -72,6 +81,38 @@ def get_bad_checks(repo: str, sha: str) -> list[dict]:
     return out
 
 
+def get_gated_workflows(repo: str, number: int, sha: str) -> list[dict]:
+    # Approval-gated workflows often have no check runs at all.
+    runs = ci_evidence.get_paged(
+        "gh", f"repos/{repo}/actions/runs?head_sha={sha}", "workflow_runs", 20
+    )
+    relevant = []
+    for workflow in runs:
+        if workflow.get("head_sha") != sha:
+            continue
+        prs = workflow.get("pull_requests") or []
+        if prs and all(isinstance(pr, dict) and pr.get("number") != number for pr in prs):
+            continue
+        relevant.append(workflow)
+    current, _ = ci_evidence.split_current(
+        relevant, lambda r: (r.get("workflow_id") or r.get("name"), r.get("event"))
+    )
+    return [
+        {
+            "kind": "workflow_run",
+            "workflowId": r.get("workflow_id") or r.get("name"),
+            "event": r.get("event"),
+            "name": f"Workflow: {r.get('name')} ({r.get('event')})",
+            "conclusion": "action_required",
+            "updatedAt": r.get("updated_at") or r.get("created_at"),
+            "url": r.get("html_url"),
+            "runId": r.get("id"),
+            "attempt": r.get("run_attempt"),
+        }
+        for r in current if r.get("conclusion") == "action_required"
+    ]
+
+
 def main() -> int:
     bail_if_github_suspended("NO_REPLY")
 
@@ -90,15 +131,26 @@ def main() -> int:
         try:
             sha = get_head_sha(repo, number)
             bad_checks = get_bad_checks(repo, sha)
-        except subprocess.CalledProcessError:
+            bad_checks += get_gated_workflows(repo, number, sha)
+            if get_head_sha(repo, number) != sha:
+                raise ci_evidence.CollectionError("PR head moved during collection")
+        except (subprocess.CalledProcessError, ci_evidence.CollectionError, ValueError, KeyError) as exc:
+            print(f"Incomplete CI collection for {repo}#{number}: {exc}", file=sys.stderr)
             continue
         checked_prs.add(f"{repo}#{number}")
 
         for chk in bad_checks:
             key = f"{repo}#{number}|{sha}|{chk['name']}"
+            if chk.get("kind") == "workflow_run":
+                # The second segment cannot be a check's SHA, even if its name
+                # contains separators or matches our internal gate label.
+                key = f"{repo}#{number}|workflow|{sha}|{chk['workflowId']}|{chk['event']}"
             current_keys.add(key)
             prev = known.get(key)
-            if prev is None or prev.get("updatedAt") != chk["updatedAt"] or prev.get("conclusion") != chk["conclusion"]:
+            if (prev is None or prev.get("updatedAt") != chk["updatedAt"]
+                    or prev.get("conclusion") != chk["conclusion"]
+                    or prev.get("runId") != chk.get("runId")
+                    or prev.get("attempt") != chk.get("attempt")):
                 alerts.append(
                     {
                         "repo": repo,
@@ -120,6 +172,8 @@ def main() -> int:
                 "conclusion": chk["conclusion"],
                 "updatedAt": chk["updatedAt"],
                 "url": chk["url"],
+                "runId": chk.get("runId"),
+                "attempt": chk.get("attempt"),
                 "lastSeenAt": now_iso(),
             }
 
@@ -147,7 +201,7 @@ def main() -> int:
         print("NO_REPLY")
         return 0
 
-    print(f"Open PR CI alert: {len(alerts)} new/changed failing check(s) detected.")
+    print(f"Open PR CI alert: {len(alerts)} new/changed failing or approval-gated item(s) detected.")
     by_pr = {}
     for a in alerts:
         pr_key = f"{a['repo']}#{a['pr']}"
@@ -159,7 +213,8 @@ def main() -> int:
         for item in info["items"]:
             print(f"  • {item['check']} -> {item['conclusion']} (updated {item['updatedAt']}) {item['url']}")
 
-    print("\nAction: triage failures and create/update BACKLOG only for actionable issues.")
+    print("\nAction: triage failures/gates and create/update BACKLOG only for actionable issues. "
+          "Approval gates need an authorized maintainer; this monitor does not approve or rerun CI.")
     return 0
 
 
