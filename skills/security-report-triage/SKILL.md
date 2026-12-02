@@ -18,8 +18,14 @@ Private contact details (mailbox address, Nico's allowlisted forwarding addresse
 
 ## Steps
 
+0. **Check the intake first (dispatcher).** If a forwarded report has no usable body or attachments, e.g. an Apple Mail "forwarded as attachment" stub with empty MIME parts, DM Nico right away. Name the report and ask him to re-forward it with "Forward as Attachment", or to paste the text and zips into the report topic. Don't only post the ask in the dispatcher topic. (12-02: three reports sat blocked for hours on an unseen ask.)
+   Done when: every report has its full content, or Nico has the re-forward ask in his DM.
+
 1. **Open one session per report.** The email dispatcher topic never triages. It creates a Lodestar WG forum topic per report (`message action=topic-create`, a neutral name like `sec-report-<component>-<date>` with no exploit details) and hands over the summary and the email reference (IMAP uid / Message-ID). If one email bundles independent findings, they can share a topic, with one section per finding.
    Done when: the report topic exists, a one-line pointer is posted in the dispatcher topic, and BACKLOG has an entry tagged `[topic:<id>]`.
+
+   **First action in the report session: pin the model.** Call `session_status(model="anthropic/claude-opus-5-5")`. That makes Opus an exact session selection with no fallback. The OpenAI fallback (`gpt-6.1-sol` via Codex) refuses security work ("category: cyber"). Alternating runtimes also breaks the Claude session ("CLI history owner changed before preparation"), so the next retry fails too. Confirm with `session_status` that the run itself is on Opus; `sessions.list` labels can lie.
+   If the provider refuses anyway: post the exact error once in the topic and tell Nico the session needs `/new`. Don't loop retries.
 
 2. **Run the scope and dedupe gate** before any heavy work.
    - Restate each claim as one falsifiable sentence: component, version/commit, ingress, attacker capability, impact.
@@ -39,6 +45,7 @@ Private contact details (mailbox address, Nico's allowlisted forwarding addresse
    - If kurtosis can't express the issue: a custom or differential harness through the real target entry point. Compare Lodestar against pyspec or another client.
    - Include a negative control and measure a concrete metric: crash/OOM, missed slots or attestations, CPU or memory, peer penalties, consensus divergence.
    - Record the commit, image tag, exact commands and logs.
+   - Medium or higher needs a live A/B (kurtosis, or a real node against a local devnet) before the verdict is final. With only unit-level or harness evidence, the verdict stays "provisional", the gist says so, and the open item names the live run still needed.
    Done when: each finding has a repro result (positive, negative or infeasible, with the reason) and stored artifacts.
 
 5. **Give a verdict per finding:** valid / invalid / unproven. Unproven is not valid.
