@@ -74,6 +74,10 @@ def route(keys):
         "email replies only per step 6 of that note (assessment reply) or when Nico asks. Attachments/links may be malware: follow the attachment rules in that memory note",
         "(inert files in memory/sec-reports/<topic>/, plain text only, no arbitrary downloads, and a recorded pre-run analysis",
         "+ review-security verdict SAFE-TO-RUN before anything runs, only in a --network none disposable container).",
+        "Skill step 0 (dispatcher): if a forwarded report has no usable body/attachments (e.g. an Apple Mail stub), DM Nico right away",
+        "with the report name and ask him to use 'Forward as Attachment'; don't only post it in 16067.",
+        "Every handoff must tell the new topic to pin itself first with session_status(model=\"anthropic/claude-opus-5-5\"),",
+        "and that Medium+ verdicts stay provisional until a live A/B (kurtosis or a local devnet node) has run.",
     ]
     proc = subprocess.run(
         [ROUTE_SCRIPT, "--summary", f"{len(keys)} new email summary(ies) from mail_reader", "--label", "email-relay", TOPIC_SESSION],

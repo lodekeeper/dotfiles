@@ -27,7 +27,7 @@ kurtosis enclave inspect <name>
 kurtosis service logs <enclave> <service-name>
 kurtosis service logs <enclave> <service-name> --follow
 
-# Cleanup
+# Remove only this task's enclave after saving evidence (see A/B resource lifecycle)
 kurtosis enclave rm -f <name>
 ```
 
@@ -59,6 +59,20 @@ cd /tmp/lodestar-img && docker build -t lodestar:custom -f Dockerfile.dev --buil
 ```
 
 Use `Dockerfile.dev` over `Dockerfile` for faster builds (skips production optimizations).
+
+## A/B Resource Lifecycle
+
+1. **Record ownership before starting.** Use task/PR + commit + arm-specific image tags and enclave names, not a shared `lodestar:custom` tag for parallel runs. Keep a private ledger under `memory/` with the owner topic/session, PR, commit, image tags and immutable IDs, enclave UUIDs, commands, evidence location and retention reason. Record resources as they are created, including failed starts.
+   Done when: both arms and their resources can be identified without guessing from age.
+
+2. **Close the run after saving evidence.** Save configs, logs and measured results outside the enclave. Check with the owning session that the run/soak is finished and no other work needs the enclave. Within authorized cleanup scope, remove only that enclave with `kurtosis enclave rm -f <name>`; a stopped enclave is not a completed cleanup. Keep evidence for review after removing runtime resources.
+   Done when: the enclave is gone, or the ledger names its owner, retention reason and next review point.
+
+3. **Reconcile Docker, not only the enclave list.** Compare `kurtosis enclave ls` with all containers (`docker ps -a`), networks and volumes via Docker inspect metadata. An `EMPTY` enclave can be an orphan network that `enclave inspect` cannot resolve; volumes can also outlive an enclave and disappear from the list. Match exact enclave UUID labels and check references from running AND stopped containers. Escalate ambiguous ownership or retained data rather than treating an inspect error, old age or zero container references as permission to delete. Leave shared Kurtosis engine, logging, telemetry and credential-storage resources alone.
+   Done when: each task-owned leftover is removed under cleanup authorization or explicitly retained in the ledger.
+
+4. **Retire custom images at PR closeout.** After merge/closure, or earlier when the owner confirms no rerun is needed, recheck all container image IDs and the active-work ledger before removing exact task-specific tags/IDs with non-forced `docker image rm`. Keep images needed by open PRs, another session, on-demand services or rollback even if no container currently references them. Treat dangling images and build cache as separate candidates requiring provenance; never use blanket system/image/container/volume prune or `kurtosis clean -a` on a shared host.
+   Done when: a fresh enclave/Docker inventory confirms the intended removal, the ledger records removed/retained resources, and unrelated services are unchanged. Report actual disk delta only if measured; shared layer sizes are not additive savings.
 
 ## Service Naming Convention
 
@@ -206,4 +220,3 @@ Monitor: `curl -s http://<port>/eth/v1/beacon/states/head/finality_checkpoints |
 ## Self-Maintenance
 
 If any commands, file paths, URLs, or configurations in this skill are outdated or no longer work, update this SKILL.md with the correct information after completing your current task. Skills should stay accurate and self-healing — fix what you find broken.
-

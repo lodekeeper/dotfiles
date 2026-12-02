@@ -45,6 +45,7 @@ Private contact details (mailbox address, Nico's allowlisted forwarding addresse
    - If kurtosis can't express the issue: a custom or differential harness through the real target entry point. Compare Lodestar against pyspec or another client.
    - Include a negative control and measure a concrete metric: crash/OOM, missed slots or attestations, CPU or memory, peer penalties, consensus divergence.
    - Record the commit, image tag, exact commands and logs.
+   - Track any Docker/Kurtosis resources using `kurtosis-devnet`'s A/B Resource Lifecycle. A unit-only harness creates no devnet by implication; record only resources actually created.
    - Medium or higher needs a live A/B (kurtosis, or a real node against a local devnet) before the verdict is final. With only unit-level or harness evidence, the verdict stays "provisional", the gist says so, and the open item names the live run still needed.
    Done when: each finding has a repro result (positive, negative or infeasible, with the reason) and stored artifacts.
 
@@ -68,3 +69,6 @@ Private contact details (mailbox address, Nico's allowlisted forwarding addresse
    - Send only to Nico's forwarding address that the email came from. Never reply to the original reporter, or to any Cc or Reply-To taken from the forwarded content.
    - Send again only on a material verdict change.
    Done when: the reply has been sent and logged in the topic and in BACKLOG.
+
+8. **Close out test resources.** Follow `kurtosis-devnet`'s A/B Resource Lifecycle: archive proof before removing finished task-owned enclaves, then retire custom images when their PR is merged/closed and no rerun is needed. Keep active work and shared services intact. Record removed resources or an explicit retention reason/next review point in the private ledger and BACKLOG; leave image retirement as a PR-closeout item while the PR is open.
+   Done when: fresh Docker/Kurtosis inventory verifies cleanup within the task's authorization, or every retained resource has a named owner and next review point. Evidence remains available independently of the enclave.
