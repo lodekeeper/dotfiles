@@ -478,6 +478,87 @@ def fetch_notifications() -> List[Dict[str, Any]]:
     return out
 
 
+INVOLVES_BACKSTOP_HOURS = 24
+
+
+BACKSTOP_REPOS = ("ChainSafe/lodestar",)
+
+
+def fetch_involved_threads(known_threads: set, hours: float = INVOLVES_BACKSTOP_HOURS) -> List[Dict[str, Any]]:
+    """Backstop for comments GitHub never surfaced as a notification update.
+
+    On 2026-12-02 two @lodekeeper inline mentions on lodestar#10732 never advanced
+    the (already unread) notification thread's updated_at, so the per-thread skip
+    below never refetched it and both comments went unanswered. The search API's
+    issue updated_at does advance on every comment, so threads that involve us and
+    changed recently are merged in here.
+    """
+    since = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    try:
+        data = run_gh_json(
+            ["-X", "GET", "search/issues", "-f", f"q=involves:{OWNER_SELF} updated:>={since}", "-f", "per_page=100"]
+        )
+    except subprocess.CalledProcessError as e:
+        stderr_last_line = (e.stderr or "").strip().splitlines()[-1:] or [""]
+        print(f"WARN: involves backstop search failed: {stderr_last_line[0]}", file=sys.stderr)
+        return []
+    out = []
+    for it in (data or {}).get("items", []):
+        api_url = it.get("url") or ""
+        if it.get("pull_request"):
+            api_url = api_url.replace("/issues/", "/pulls/")
+        out.append(
+            {
+                "thread_id": None,
+                "title": it.get("title"),
+                "url": api_url,
+                "updated_at": it.get("updated_at"),
+                "reason": "involves-backstop",
+            }
+        )
+    # Search doesn't index review-comment mentions (lodestar#10732 never matched
+    # involves/mentions/commenter/reviewed-by), so also take recently updated PRs in
+    # our main repos that we've already been involved in.
+    for repo in BACKSTOP_REPOS:
+        try:
+            pulls = run_gh_json(
+                ["-X", "GET", f"repos/{repo}/pulls", "-f", "state=all", "-f", "sort=updated",
+                 "-f", "direction=desc", "-f", "per_page=100"]
+            )
+        except subprocess.CalledProcessError as e:
+            stderr_last_line = (e.stderr or "").strip().splitlines()[-1:] or [""]
+            print(f"WARN: {repo} recent-PR backstop failed: {stderr_last_line[0]}", file=sys.stderr)
+            continue
+        for pr in pulls or []:
+            if str(pr.get("updated_at") or "") < since:
+                break
+            if f"{repo}#{pr.get('number')}" not in known_threads:
+                continue
+            out.append(
+                {
+                    "thread_id": None,
+                    "title": pr.get("title"),
+                    "url": f"https://api.github.com/repos/{repo}/pulls/{pr.get('number')}",
+                    "updated_at": pr.get("updated_at"),
+                    "reason": "recent-pr-backstop",
+                }
+            )
+    return out
+
+
+def merge_threads(notifications: List[Dict[str, Any]], involved: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Union by thread URL, keeping the newest updated_at so a stale notification can't mask new comments."""
+    by_url: Dict[str, Dict[str, Any]] = {}
+    for n in notifications + involved:
+        url = n.get("url")
+        if not url:
+            continue
+        cur = by_url.get(url)
+        if cur is None or str(n.get("updated_at") or "") > str(cur.get("updated_at") or ""):
+            by_url[url] = n
+    return list(by_url.values())
+
+
 def thread_unchanged_since_last_fetch(pr_state: Dict[str, Any], notif_updated_at: Any) -> bool:
     """True when the notification thread hasn't advanced since the last successful fetch.
 
@@ -583,7 +664,7 @@ def main() -> int:
             item["doneAt"] = now
             item["doneReason"] = "backlog-done-link"
 
-    notifications = fetch_notifications()
+    notifications = merge_threads(fetch_notifications(), fetch_involved_threads(set(state["prs"].keys())))
 
     actionable_new = []
     actionable_reminders = []
