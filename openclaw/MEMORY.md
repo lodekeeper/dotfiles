@@ -52,6 +52,7 @@ Full-text lessons through 2026-10-05: `memory/lessons-archive.md`. One line + da
 - 2026-11-19: Keep a temp CI trigger until every gated workflow is green on the final head. 5/6 on an older config isn't green (#10666).
 - 2026-11-24: A suggestion block must be self-contained. My #10744 one needed an import and test edits; applied from the UI it broke the head.
 - 2026-11-26: In a chat turn, reply before any multi-minute wait. 25 min of in-turn CI polling hid two Nico messages and read as AFK.
+- 2026-12-02: A PR's CI and bot reviews are part of opening it. #10874–#10878 sat with two valid codex P1s until Nico asked.
 
 **Tooling & runtime**
 - 2026-02-26: Tee Oracle (and any long advisor) output to a file. Stdout doesn't survive compaction.
@@ -86,7 +87,7 @@ Full-text lessons through 2026-10-05: `memory/lessons-archive.md`. One line + da
 - 2026-04-15 / 05-14: Back spec suspicions with runtime evidence and test against exact upstream fixtures, not nightly bundles.
 - 2026-04-23: A red PR matrix is evidence to inspect (run IDs, ages, reruns), not proof of a regression.
 - 2026-06-01: Reconcile stale written markers against live processes, logs, and timestamps before chaining work. A tracker record or merged PR doesn't prove a finding resolved (11-03).
-- 2026-07-23: Distrust my own detectors. Verify both alerts and silences against structured ground truth. Raw per-job CI logs beat labels (a "Vitest crash" was a port bind, 11-03). A `pgrep -f` poll matches its own cmdline (11-04). A scan with lookup errors is `incomplete`, not clean (11-11). A watch that re-checks only known PRs misses new ones (js-libp2p-quic#78 unseen ~3.5h, 11-19).
+- 2026-07-23: Distrust my own detectors. Verify both alerts and silences against structured ground truth. Raw per-job CI logs beat labels (a "Vitest crash" was a port bind, 11-03). A `pgrep -f` poll matches its own cmdline (11-04). A scan with lookup errors is `incomplete`, not clean (11-11). A watch that re-checks only known PRs misses new ones (js-libp2p-quic#78 unseen ~3.5h, 11-19). Docker-job Loki selectors miss native systemd units (11-29; `check-loki-coverage.py`).
 - 2026-11-25: "Is fix X in release Y" is `compare <mergeSha>...<tag>`, not changelog wording. Two fixes I called absent from beta.1 were tag ancestors.
 - 2026-10-10: A clean spec-source cache doesn't prove the generated fixtures. Record dirty/untracked test inputs and count the fixture cases that actually ran, not skipped-suite placeholders.
 - 2026-10-12/13: Check what a benchmark measured (normalization, sample duration, baseline provenance) before trusting its number. Reproduce a flake before fixing it; keep the negative control.
@@ -110,8 +111,9 @@ Full-text lessons through 2026-10-05: `memory/lessons-archive.md`. One line + da
 - 2026-06-20: Verify the acting account before any external write.
 - 2026-07-09: Read the source before steering a sub-session, and its PR threads before undoing its commit (#10810's was Nico's ask, 11-26).
 - 2026-07-16: Precedent is a hypothesis. Check whether the new case is actually mine to answer.
-- 2026-10-01: Keep "technically incompatible" separate from "subsumed / soon obsolete" (EIP-8333). Execute withdrawals in the right venue, as the verified account, with narrowly scoped rationale.
-- 2026-11-19: Ask who can reach a path before calling a bug real. The REST API is trusted, so REST-only leaks are won't-fix, not hardening (#10605/#10606).
+- 2026-10-01: Keep "incompatible" separate from "soon obsolete" (EIP-8333); withdraw in the right venue as the verified account.
+- 2026-11-19: Ask who can reach a path before calling a bug real. The REST API is trusted, so REST-only leaks are won't-fix, not hardening (#10605/#10606). Same for a cap #10607 made unreachable; check sibling pools too (#10867, 12-01).
+- 2026-11-30: Check for the 🤖 AI-triage tag before deferring to a Nico comment (#10745).
 - 2026-10-05: New watches get sane cadences (daily/twice-daily) and honest PRs. Ask a maintainer for `Release-As`; don't game release-please. PR review findings go inline on the PR.
 
 **Wrong-tool / destructive reflex** (summary: IDENTITY.md; verbatim synthesis: `memory/wrong-tool-reflex-synthesis.md`; counter: STATE.md + `memory/wrong-tool-reflex-log.txt`)
