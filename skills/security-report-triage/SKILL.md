@@ -45,7 +45,7 @@ Private contact details (mailbox address, Nico's allowlisted forwarding addresse
    - If kurtosis can't express the issue: a custom or differential harness through the real target entry point. Compare Lodestar against pyspec or another client.
    - Include a negative control and measure a concrete metric: crash/OOM, missed slots or attestations, CPU or memory, peer penalties, consensus divergence.
    - Record the commit, image tag, exact commands and logs.
-   - The box is shared with Nico's mainnet node. Use the smallest topology that shows the effect (2 nodes when possible), run one A/B at a time, and gate each arm on MemAvailable ≥ 16 GB. Remove the enclave right after each arm. Never leave a detached orchestrator retrying on its own (12-03: a 4-node A/B pushed the host to ~7 GB free).
+   - The box is shared with Nico's mainnet node. Prefer the smallest topology that shows the effect; extra honest nodes are fine when there's headroom. Run one A/B at a time, and gate each arm on MemAvailable ≥ 16 GB, checking before and during the run. Remove the enclave right after each arm. Never leave a detached orchestrator retrying on its own (12-03: a 4-node A/B pushed the host to ~7 GB free).
    - Track any Docker/Kurtosis resources using `kurtosis-devnet`'s A/B Resource Lifecycle. A unit-only harness creates no devnet by implication; record only resources actually created.
    - Medium or higher needs a live A/B (kurtosis, or a real node against a local devnet) before the verdict is final. With only unit-level or harness evidence, the verdict stays "provisional", the gist says so, and the open item names the live run still needed.
    Done when: each finding has a repro result (positive, negative or infeasible, with the reason) and stored artifacts.
