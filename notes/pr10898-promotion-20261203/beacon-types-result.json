@@ -1,0 +1,1 @@
+{"cmd": ["node", "node_modules/typescript/lib/tsc.js", "--noEmit", "-p", "packages/beacon-node/tsconfig.json"], "exit": 1}

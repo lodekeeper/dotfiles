@@ -1,0 +1,119 @@
+{
+  "pr": 10898,
+  "created": "2026-12-03T11:40:54Z",
+  "updated": "2026-12-03T11:40:55Z",
+  "findings": [
+    {
+      "id": "b3c718",
+      "file": "packages/beacon-node/src/chain/seenCache/seenPayloadEnvelopeInput.ts",
+      "line": 327,
+      "severity": "minor",
+      "reviewer": "nflaig",
+      "body": "shouldn't the reason be different?",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4782940126",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10898,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10898#discussion_r4782940126"
+      },
+      "created": "2026-12-03T11:40:55Z",
+      "updated": "2026-12-03T11:40:55Z",
+      "needs_reverify": true,
+      "reverify": {
+        "events": [
+          {
+            "at": "2026-12-03T11:40:55Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10898,
+              "id": "4783017010",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10898#discussion_r4783017010",
+              "author": "lodekeeper",
+              "in_reply_to_id": 4782940126
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          }
+        ],
+        "last_event_at": "2026-12-03T11:40:55Z"
+      }
+    },
+    {
+      "id": "52c89f",
+      "file": "packages/beacon-node/src/chain/seenCache/seenPayloadEnvelopeInput.ts",
+      "line": 327,
+      "severity": "minor",
+      "reviewer": "lodekeeper",
+      "body": "Yes, it now uses `capUnvalidated` (b693a77), so the metric shows whether the cap hits unvalidated inputs or the insertion order fallback. The metrics test covers both reasons.",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4783017010",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10898,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10898#discussion_r4783017010"
+      },
+      "created": "2026-12-03T11:40:55Z",
+      "updated": "2026-12-03T11:40:55Z",
+      "matched_findings": [
+        "b3c718"
+      ]
+    },
+    {
+      "id": "406243",
+      "file": "packages/beacon-node/src/chain/seenCache/seenPayloadEnvelopeInput.ts",
+      "line": 137,
+      "severity": "minor",
+      "reviewer": "nflaig",
+      "body": "\ud83e\udd16 @lodekeeper Could the successful gossip-validation path explicitly promote an existing entry here? A by-root download can create this object before gossip validates the same root. The early return leaves it in `unvalidatedRoots` until fork choice sees the import. At capacity that can discard an already staged envelope. The post-import gossip handler also expects this entry to exist before it fetches columns. Please preserve object identity, clear the low-priority marker on successful gossip va",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4783828789",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10898,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10898#discussion_r4783828789"
+      },
+      "created": "2026-12-03T11:40:55Z",
+      "updated": "2026-12-03T11:40:55Z"
+    },
+    {
+      "id": "47158e",
+      "file": "packages/beacon-node/src/network/processor/gossipHandlers.ts",
+      "line": 187,
+      "severity": "minor",
+      "reviewer": "nflaig",
+      "body": "\ud83e\udd16 The `REPEAT_PROPOSAL` caller also uses this helper. It has a recorded signature and a known parent and parent payload, but can reach this point before the remaining gossip checks. It currently gets ordinary priority. Keeping that priority during immediate import is defensible given the one-alternate-per-proposer/slot bound. Could you make the intended priority explicit at that call and cover it in the existing repeat-proposal test? [Call site](https://github.com/ChainSafe/lodestar/blob/f38d2fa",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4783828796",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10898,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10898#discussion_r4783828796"
+      },
+      "created": "2026-12-03T11:40:55Z",
+      "updated": "2026-12-03T11:40:55Z"
+    }
+  ],
+  "sync": {
+    "github": {
+      "ChainSafe/lodestar": {
+        "last_comment_id": "4783828796",
+        "last_synced": "2026-12-03T11:40:55Z",
+        "last_imported": 4,
+        "last_reverify_updates": 1
+      }
+    }
+  }
+}
