@@ -1,0 +1,785 @@
+{
+  "pr": 10732,
+  "created": "2026-12-02T23:45:08Z",
+  "updated": "2026-12-02T23:45:09Z",
+  "findings": [
+    {
+      "id": "50e7a0",
+      "file": "packages/builder/src/api/impl.ts",
+      "line": 134,
+      "severity": "minor",
+      "reviewer": "lodekeeper",
+      "body": "Only `blockHash` is compared with our bid. A proposer can submit a block whose bid keeps our `blockHash` and our signature but changes `value`, `feeRecipient` etc. It passes here, and beacon node gossip validation doesn't check the bid signature either, so we return 202 and broadcast a block that fails import. Comparing the whole signed bid, e.g. `hashTreeRoot` of the block's `signedExecutionPayloadBid` against the served `signedBid` with the fork's SSZ type (like `BidSelector.match` does with `",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4668694674",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4668694674"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z"
+    },
+    {
+      "id": "9d7d8f",
+      "file": "packages/builder/src/api/impl.ts",
+      "line": 158,
+      "severity": "major",
+      "reviewer": "lodekeeper",
+      "body": "`assertOk()` throws the client `ApiError`, which has `status` but no `statusCode`, so the REST error handler maps a beacon node 400 to 500 here. The spec wants 400 for an invalid block. Checking the response and rethrowing `new ApiError(400, ...)` for a 4xx would keep the status.",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4668694692",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4668694692"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z",
+      "needs_reverify": true,
+      "reverify": {
+        "events": [
+          {
+            "at": "2026-12-02T23:45:09Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10732,
+              "id": "4705937701",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4705937701",
+              "author": "nflaig",
+              "in_reply_to_id": null
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          }
+        ],
+        "last_event_at": "2026-12-02T23:45:09Z"
+      }
+    },
+    {
+      "id": "5ceb65",
+      "file": "packages/builder/src/api/impl.ts",
+      "line": 149,
+      "severity": "minor",
+      "reviewer": "lodekeeper",
+      "body": "A replay of an already accepted block goes through the BLS verify, the info log, the metric and `publishBlockV2` every time, and signed blocks are public once broadcast. Remembering accepted block roots per slot and returning 202 early would make repeats cheap.",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4668694708",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4668694708"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z",
+      "needs_reverify": true,
+      "reverify": {
+        "events": [
+          {
+            "at": "2026-12-02T23:45:09Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10732,
+              "id": "4705937701",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4705937701",
+              "author": "nflaig",
+              "in_reply_to_id": null
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          }
+        ],
+        "last_event_at": "2026-12-02T23:45:09Z"
+      }
+    },
+    {
+      "id": "8586c7",
+      "file": "packages/builder/src/services/proposerDutiesTracker.ts",
+      "line": 31,
+      "severity": "minor",
+      "reviewer": "lodekeeper",
+      "body": "On a cold cache every concurrent request starts its own `getProposerDutiesV2`, and failed fetches aren't cached, so while the beacon node is down each request becomes a beacon node call. This runs before the pubkey and signature checks, and the auth data defaults to the public hostname, so any caller can trigger it. Sharing one in-flight promise per epoch and prefetching the current and next epoch on the epoch tick would keep fetches off the request path, as the #10699 comment intended.",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4668694719",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4668694719"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z"
+    },
+    {
+      "id": "8bfc56",
+      "file": "packages/builder/test/unit/api/impl.test.ts",
+      "line": 195,
+      "severity": "minor",
+      "reviewer": "lodekeeper",
+      "body": "These pass with the `requestAuth.message.slot !== slot` check removed, since `slot + 1` has no proposer in the stub duties and fails the proposer lookup anyway. Same for `proposer.validatorIndex !== proposerIndex` in `submitSignedBeaconBlock`: with both removed the api tests stay 16/16. Giving the same proposer `slot + 1` in the duties, and adding a block with a wrong `proposerIndex` signed by the real proposer, would cover both.",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4668694740",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4668694740"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z"
+    },
+    {
+      "id": "bf4756",
+      "file": "packages/cli/src/cmds/builder/handler.ts",
+      "line": 162,
+      "severity": "major",
+      "reviewer": "lodekeeper",
+      "body": "The server gets `metrics: null`, so there are no request, latency or error metrics, and `bidRequests` only counts authenticated requests. For an internet-facing endpoint it would help to see the 400/401s, e.g. a `rejected` result or wiring the server metrics.",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4668694751",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4668694751"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z",
+      "needs_reverify": true,
+      "reverify": {
+        "events": [
+          {
+            "at": "2026-12-02T23:45:09Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10732,
+              "id": "4695719096",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4695719096",
+              "author": "nflaig",
+              "in_reply_to_id": null
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          }
+        ],
+        "last_event_at": "2026-12-02T23:45:09Z"
+      }
+    },
+    {
+      "id": "a61252",
+      "file": "packages/cli/src/cmds/builder/handler.ts",
+      "line": 179,
+      "severity": "nit",
+      "reviewer": "lodekeeper",
+      "body": "nit: `new URL(\"builder.example.com:18550\").hostname` is `\"\"`, so a `publicUrl` without a scheme silently gives empty auth data and every request fails with 400. Could reject an empty hostname like an empty `--builderApi.authData`.",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4668694757",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4668694757"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z"
+    },
+    {
+      "id": "ef1535",
+      "file": "packages/builder/src/api/impl.ts",
+      "line": 58,
+      "severity": "nit",
+      "reviewer": "lodekeeper",
+      "body": "nit: `getProposer` returns null for past epochs, so a request or block for the last slot of an epoch that arrives in the next epoch gets a 400 even though it is within `SERVE_BID_SLOTS`.",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4668694768",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4668694768"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z",
+      "needs_reverify": true,
+      "reverify": {
+        "events": [
+          {
+            "at": "2026-12-02T23:45:09Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10732,
+              "id": "4695719069",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4695719069",
+              "author": "nflaig",
+              "in_reply_to_id": null
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          }
+        ],
+        "last_event_at": "2026-12-02T23:45:09Z"
+      }
+    },
+    {
+      "id": "1a4e08",
+      "file": "packages/builder/src/services/proposerDutiesTracker.ts",
+      "line": 56,
+      "severity": "nit",
+      "reviewer": "chatgpt-codex-connector[bot]",
+      "body": "**<sub><sub>![P2 Badge](https://img.shields.io/badge/P2-yellow?style=flat)</sub></sub>  Wait for in-flight proposer-duty refreshes**\n\nWhen `onHead` detects a changed dependent root, `refetchIfChanged` starts an asynchronous fetch while leaving the prior entry in `proposersByEpoch`. A bid or block submission arriving before that fetch resolves takes this cached value immediately, so if the reorg changed the duty for that slot, the valid current proposer is rejected and the beacon-node bid client ",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4670124150",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4670124150"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z"
+    },
+    {
+      "id": "673896",
+      "file": "packages/builder/src/services/proposerDutiesTracker.ts",
+      "line": 78,
+      "severity": "nit",
+      "reviewer": "chatgpt-codex-connector[bot]",
+      "body": "**<sub><sub>![P2 Badge](https://img.shields.io/badge/P2-yellow?style=flat)</sub></sub>  Preserve head changes during an initial duty fetch**\n\nWhen a reorg head arrives while an initial or prefetch request for this epoch is still in flight, `proposersByEpoch` is undefined and this branch discards the new dependent root. The response for the older branch can then populate the cache after the only head notification for that slot, leaving the API authenticating against stale duties until another hea",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4670124160",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4670124160"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z"
+    },
+    {
+      "id": "9cb462",
+      "file": "packages/cli/src/cmds/builder/handler.ts",
+      "line": 201,
+      "severity": "nit",
+      "reviewer": "chatgpt-codex-connector[bot]",
+      "body": "**<sub><sub>![P2 Badge](https://img.shields.io/badge/P2-yellow?style=flat)</sub></sub>  Reject builder auth data above the SSZ limit**\n\nWhen an operator supplies `--builderApi.authData` longer than `MAX_BUILDER_AUTH_DATA_SIZE` (4096 bytes), this check accepts it even though `BuilderRequestAuth` is an SSZ `ByteList` with that limit and `ValidatorStore.signBuilderRequestAuth` rejects longer data. The builder starts with a credential that no proposer can encode or sign, so every request is unusable",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4670124166",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4670124166"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z"
+    },
+    {
+      "id": "d5c651",
+      "file": "packages/builder/src/api/impl.ts",
+      "line": 63,
+      "severity": "minor",
+      "reviewer": "nflaig",
+      "body": "> \ud83e\udd16 AI-generated review comment (Claude Code)\n\nThe ledger records a bid before `publishExecutionPayloadBid`, so this also serves bids our beacon node rejected. Revisiting my point on #10699: a bid that fails `can_builder_cover_bid` makes any block including it invalid (`process_execution_payload_bid` asserts it). Lodestar proposers validate API bids, other clients may not. Serving only bids whose publish succeeded would avoid that.",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4695719069",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4695719069"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z",
+      "matched_findings": [
+        "ef1535"
+      ]
+    },
+    {
+      "id": "caafa0",
+      "file": "packages/cli/src/cmds/builder/handler.ts",
+      "line": 166,
+      "severity": "nit",
+      "reviewer": "nflaig",
+      "body": "> \ud83e\udd16 AI-generated review comment (Claude Code)\n\nThe server only listens once `Builder.init` returns, i.e. once the builder is active. A port that is already taken then fails at activation (and on every restart) instead of at startup. Binding before `Builder.init` and answering 503 until ready would fail fast.",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4695719096",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4695719096"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z",
+      "matched_findings": [
+        "bf4756"
+      ]
+    },
+    {
+      "id": "ce19f4",
+      "file": "packages/builder/src/api/impl.ts",
+      "line": 24,
+      "severity": "minor",
+      "reviewer": "nflaig",
+      "body": "this doesn't make sense, we should not serve bids, ideally we should stop serving bid after the attestation deadline of each slot",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4705833175",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4705833175"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z"
+    },
+    {
+      "id": "e11073",
+      "file": "packages/builder/src/api/impl.ts",
+      "line": 73,
+      "severity": "minor",
+      "reviewer": "nflaig",
+      "body": "debating whether to keep this opaque or not, but tend to think we should print out what was sent and what was expected",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4705847963",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4705847963"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z",
+      "needs_reverify": true,
+      "reverify": {
+        "events": [
+          {
+            "at": "2026-12-02T23:45:09Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10732,
+              "id": "4754895819",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4754895819",
+              "author": "chatgpt-codex-connector[bot]",
+              "in_reply_to_id": null
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          }
+        ],
+        "last_event_at": "2026-12-02T23:45:09Z"
+      }
+    },
+    {
+      "id": "f3c29a",
+      "file": "packages/builder/src/api/impl.ts",
+      "line": 99,
+      "severity": "major",
+      "reviewer": "nflaig",
+      "body": "same as above, should print out more details in the error",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4705860914",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4705860914"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z"
+    },
+    {
+      "id": "43b18d",
+      "file": "packages/builder/src/api/impl.ts",
+      "line": 153,
+      "severity": "minor",
+      "reviewer": "nflaig",
+      "body": "need to double check that the builder api is reachable even pre-gloas so clients can call this api",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4705937701",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4705937701"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z",
+      "matched_findings": [
+        "9d7d8f",
+        "5ceb65"
+      ]
+    },
+    {
+      "id": "d5948b",
+      "file": "packages/builder/src/services/proposerDutiesTracker.ts",
+      "line": 17,
+      "severity": "minor",
+      "reviewer": "nflaig",
+      "body": "seems overly complicated, maybe can refactor later",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4705973921",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4705973921"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z"
+    },
+    {
+      "id": "57f770",
+      "file": "packages/builder/src/builder.ts",
+      "line": 138,
+      "severity": "minor",
+      "reviewer": "nflaig",
+      "body": "a bit odd that we only do this if builder api is enabled?",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4705984967",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4705984967"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z"
+    },
+    {
+      "id": "bcfa1e",
+      "file": "packages/builder/test/unit/api/impl.test.ts",
+      "line": 134,
+      "severity": "minor",
+      "reviewer": "nflaig",
+      "body": "nah, this really doesn't make sense",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4705998100",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4705998100"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z"
+    },
+    {
+      "id": "b51c55",
+      "file": "packages/cli/src/cmds/builder/apiServer.ts",
+      "line": 12,
+      "severity": "minor",
+      "reviewer": "nflaig",
+      "body": "we don't need 10MB, it's quite theoretical, to prevent dos we should probably reduce this to 1 MB, maybe @lodekeeper can come up with a more sensible default",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4706056100",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4706056100"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z",
+      "needs_reverify": true,
+      "reverify": {
+        "events": [
+          {
+            "at": "2026-12-02T23:45:09Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10732,
+              "id": "4772936887",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4772936887",
+              "author": "nflaig",
+              "in_reply_to_id": null
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          },
+          {
+            "at": "2026-12-02T23:45:09Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10732,
+              "id": "4772942737",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4772942737",
+              "author": "nflaig",
+              "in_reply_to_id": null
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          }
+        ],
+        "last_event_at": "2026-12-02T23:45:09Z"
+      }
+    },
+    {
+      "id": "9318ee",
+      "file": "packages/cli/src/cmds/builder/apiServer.ts",
+      "line": 27,
+      "severity": "minor",
+      "reviewer": "nflaig",
+      "body": "this is cloudflare specific, i am fine with adding this, just pointing it out",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4706069870",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4706069870"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z"
+    },
+    {
+      "id": "62172d",
+      "file": "packages/cli/src/cmds/builder/apiServer.ts",
+      "line": 96,
+      "severity": "minor",
+      "reviewer": "nflaig",
+      "body": "i think it's ok to keep undefined values",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4706103217",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4706103217"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z"
+    },
+    {
+      "id": "801974",
+      "file": "packages/cli/src/cmds/builder/apiServer.ts",
+      "line": 47,
+      "severity": "minor",
+      "reviewer": "lodekeeper",
+      "body": "With only this set, slow bodies are limited to 60s, not 10s. Node swaps the two limits when `headersTimeout` (60s by default) is higher than `requestTimeout`, so this ends up as 10s for the headers and 60s for the whole request. I checked with fastify 5.12.6 on Node 24 and a raw socket that sends a partial body: with only `requestTimeout` set it got the 408 after 60s, and with both set it got it after the configured timeout. Setting `headersTimeout` too gives the 10s from the comment:\n\n```sugges",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4754872901",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4754872901"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z",
+      "needs_reverify": true,
+      "reverify": {
+        "events": [
+          {
+            "at": "2026-12-02T23:45:09Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10732,
+              "id": "4772950853",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4772950853",
+              "author": "nflaig",
+              "in_reply_to_id": null
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          }
+        ],
+        "last_event_at": "2026-12-02T23:45:09Z"
+      }
+    },
+    {
+      "id": "c602c8",
+      "file": "packages/builder/src/api/impl.ts",
+      "line": 72,
+      "severity": "nit",
+      "reviewer": "chatgpt-codex-connector[bot]",
+      "body": "**<sub><sub>![P2 Badge](https://img.shields.io/badge/P2-yellow?style=flat)</sub></sub>  Wait for in-flight bid publication before returning 204**\n\nWhen `publishExecutionPayloadBid` has recorded a bid but its beacon-node response is still pending, `recordBidPublished` has not run, so this lookup returns `null` and the route immediately answers 204. The caller in `packages/beacon-node/src/execution/builder/apiClient.ts:131-160` makes one request per builder and treats 204 as final, so a publicatio",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4754895819",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4754895819"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z",
+      "matched_findings": [
+        "e11073"
+      ]
+    },
+    {
+      "id": "52d699",
+      "file": "packages/builder/src/api/impl.ts",
+      "line": 207,
+      "severity": "nit",
+      "reviewer": "chatgpt-codex-connector[bot]",
+      "body": "**<sub><sub>![P2 Badge](https://img.shields.io/badge/P2-yellow?style=flat)</sub></sub>  Track pending block submissions before publishing**\n\nWhen the same signed block is submitted concurrently, every request reaches this check before the first `publishBlockV2` call finishes because the root is inserted only after that await. Multi-node proposer setups or any caller that observes the public block can therefore make the builder repeat signature verification and beacon-node publication, and each s",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4754895830",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4754895830"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z"
+    },
+    {
+      "id": "96c259",
+      "file": "packages/cli/src/cmds/builder/apiServer.ts",
+      "line": 12,
+      "severity": "minor",
+      "reviewer": "nflaig",
+      "body": "140kb sounds a lot, or is that the max size they can have without slashings @lodekeeper  (keep in mind, this is post-gloas, ie. block has no payload)",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4772936887",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4772936887"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z",
+      "matched_findings": [
+        "b51c55"
+      ],
+      "needs_reverify": true,
+      "reverify": {
+        "events": [
+          {
+            "at": "2026-12-02T23:45:09Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10732,
+              "id": "4772942737",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4772942737",
+              "author": "nflaig",
+              "in_reply_to_id": null
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          }
+        ],
+        "last_event_at": "2026-12-02T23:45:09Z"
+      }
+    },
+    {
+      "id": "ad6f51",
+      "file": "packages/cli/src/cmds/builder/apiServer.ts",
+      "line": 14,
+      "severity": "minor",
+      "reviewer": "nflaig",
+      "body": "we could just set the max size including slashings",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4772942737",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4772942737"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z",
+      "matched_findings": [
+        "b51c55",
+        "96c259"
+      ]
+    },
+    {
+      "id": "77ea98",
+      "file": "packages/cli/src/cmds/builder/apiServer.ts",
+      "line": 48,
+      "severity": "question",
+      "reviewer": "nflaig",
+      "body": "mostly curious why these need to be set separately @lodekeeper",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4772950853",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10732,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4772950853"
+      },
+      "created": "2026-12-02T23:45:09Z",
+      "updated": "2026-12-02T23:45:09Z",
+      "matched_findings": [
+        "801974"
+      ]
+    }
+  ],
+  "sync": {
+    "github": {
+      "ChainSafe/lodestar": {
+        "last_comment_id": "4777748542",
+        "last_synced": "2026-12-02T23:45:09Z",
+        "last_imported": 29,
+        "last_reverify_updates": 9
+      }
+    }
+  }
+}

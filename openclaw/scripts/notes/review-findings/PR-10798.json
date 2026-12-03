@@ -1,0 +1,97 @@
+{
+  "pr": 10798,
+  "created": "2026-12-03T00:19:30Z",
+  "updated": "2026-12-03T00:19:31Z",
+  "findings": [
+    {
+      "id": "3a0a9e",
+      "file": "packages/builder/src/services/bidder.ts",
+      "line": 104,
+      "severity": "nit",
+      "reviewer": "chatgpt-codex-connector[bot]",
+      "body": "**<sub><sub>![P2 Badge](https://img.shields.io/badge/P2-yellow?style=flat)</sub></sub>  Preserve the dependent root when queuing payload attributes**\n\nWhen the payload parent was not recorded by `HeadTracker`, such as immediately after reconnecting, the first `getDependentRoot()` call obtains the branch's root from proposer duties, but this map saves only the event. If the canonical head and its decision root change before preferences arrive, replay calls `getDependentRoot()` again against the n",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4710087874",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10798,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10798#discussion_r4710087874"
+      },
+      "created": "2026-12-03T00:19:31Z",
+      "updated": "2026-12-03T00:19:31Z"
+    },
+    {
+      "id": "d7a875",
+      "file": "packages/builder/src/services/bidder.ts",
+      "line": 229,
+      "severity": "major",
+      "reviewer": "lodekeeper",
+      "body": "Pending attributes are kept until their slot starts, but they can only be bid on until the bid deadline (`deadlineBps` of the slot before). If preferences arrive between the deadline and the slot start (the last ~0.6s on mainnet), the replay calls `onPayloadAttributes`, `msToDeadline` is negative, `orchestrator.run` rejects with `PREPARE_DEADLINE_REACHED`, and that ends in `logger.error(\"Failed to bid\")` plus `BidResult.error`. That's an expected condition logged at error, and the nightly smoke ",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4710116974",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10798,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10798#discussion_r4710116974"
+      },
+      "created": "2026-12-03T00:19:31Z",
+      "updated": "2026-12-03T00:19:31Z"
+    },
+    {
+      "id": "416cc5",
+      "file": "packages/builder/src/services/bidder.ts",
+      "line": 119,
+      "severity": "minor",
+      "reviewer": "markolazic01",
+      "body": "Could be written with less noise, but I think this is the clearest form, so leaving it as is",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4742581375",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10798,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10798#discussion_r4742581375"
+      },
+      "created": "2026-12-03T00:19:31Z",
+      "updated": "2026-12-03T00:19:31Z"
+    },
+    {
+      "id": "d4353f",
+      "file": "packages/builder/test/unit/services/bidder.test.ts",
+      "line": 309,
+      "severity": "question",
+      "reviewer": "nflaig",
+      "body": "> does not bid once the bid deadline has passed\n\nmakes sense but why\n\n> does not bid once the slot started\n\nwe could still bid even if slot has started",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4773400381",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10798,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10798#discussion_r4773400381"
+      },
+      "created": "2026-12-03T00:19:31Z",
+      "updated": "2026-12-03T00:19:31Z"
+    }
+  ],
+  "sync": {
+    "github": {
+      "ChainSafe/lodestar": {
+        "last_comment_id": "4777008743",
+        "last_synced": "2026-12-03T00:19:31Z",
+        "last_imported": 4,
+        "last_reverify_updates": 0
+      }
+    }
+  }
+}
