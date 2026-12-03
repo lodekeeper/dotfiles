@@ -1,0 +1,147 @@
+{
+  "ok": true,
+  "repo": "ChainSafe/lodestar",
+  "pr": 10745,
+  "prState": "open",
+  "headSha": "8aa5acd86f45bca8875b8d538498e2e180936e80",
+  "headRepo": "markolazic01/lodestar",
+  "observedAt": "2026-12-03T14:29:49Z",
+  "verdict": "action_required",
+  "workflowCoverage": {
+    "requested": [
+      "Tests",
+      "Sim tests"
+    ],
+    "satisfied": false,
+    "workflows": [
+      {
+        "name": "Tests",
+        "satisfied": false,
+        "reason": "not_successful",
+        "latestRuns": [
+          {
+            "id": 47126386490,
+            "workflowId": 24568,
+            "kind": "workflow_run",
+            "name": "Tests",
+            "event": "pull_request",
+            "status": "completed",
+            "conclusion": "action_required",
+            "attempt": 1,
+            "class": "action_required",
+            "url": "https://github.com/ChainSafe/lodestar/actions/runs/47126386490"
+          }
+        ]
+      },
+      {
+        "name": "Sim tests",
+        "satisfied": false,
+        "reason": "not_successful",
+        "latestRuns": [
+          {
+            "id": 47126386445,
+            "workflowId": 3321366,
+            "kind": "workflow_run",
+            "name": "Sim tests",
+            "event": "pull_request",
+            "status": "completed",
+            "conclusion": "action_required",
+            "attempt": 1,
+            "class": "action_required",
+            "url": "https://github.com/ChainSafe/lodestar/actions/runs/47126386445"
+          }
+        ]
+      }
+    ]
+  },
+  "counts": {
+    "ok": 0,
+    "skipped": 0,
+    "failing": 0,
+    "action_required": 6,
+    "pending": 0,
+    "cancelled": 0
+  },
+  "workflowRunsByEvent": {
+    "pull_request": {
+      "action_required": 6
+    }
+  },
+  "observed": {
+    "workflowRuns": 6,
+    "checkRuns": 0,
+    "statusContexts": 0,
+    "supersededWorkflowRuns": 0,
+    "supersededCheckRuns": 0,
+    "otherPrWorkflowRuns": 0
+  },
+  "nonGreen": [
+    {
+      "kind": "workflow_run",
+      "name": "Lint PR title",
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "action_required",
+      "attempt": 1,
+      "class": "action_required",
+      "url": "https://github.com/ChainSafe/lodestar/actions/runs/47126386106"
+    },
+    {
+      "kind": "workflow_run",
+      "name": "Tests",
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "action_required",
+      "attempt": 1,
+      "class": "action_required",
+      "url": "https://github.com/ChainSafe/lodestar/actions/runs/47126386490"
+    },
+    {
+      "kind": "workflow_run",
+      "name": "Sim tests",
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "action_required",
+      "attempt": 1,
+      "class": "action_required",
+      "url": "https://github.com/ChainSafe/lodestar/actions/runs/47126386445"
+    },
+    {
+      "kind": "workflow_run",
+      "name": "Check docs",
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "action_required",
+      "attempt": 1,
+      "class": "action_required",
+      "url": "https://github.com/ChainSafe/lodestar/actions/runs/47126386428"
+    },
+    {
+      "kind": "workflow_run",
+      "name": "Check Spec References",
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "action_required",
+      "attempt": 1,
+      "class": "action_required",
+      "url": "https://github.com/ChainSafe/lodestar/actions/runs/47126386089"
+    },
+    {
+      "kind": "workflow_run",
+      "name": "CodeQL",
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "action_required",
+      "attempt": 1,
+      "class": "action_required",
+      "url": "https://github.com/ChainSafe/lodestar/actions/runs/47126386000"
+    }
+  ],
+  "supersededNonGreen": [],
+  "caveats": [
+    "Required-check coverage is not evaluated; observed_green is not merge readiness.",
+    "Newest run per workflow/event and newest check per suite/name are current; a newer skipped item does not hide an older executed result.",
+    "Other-PR exclusion matches PR number only and only while PRs are open; fork-PR runs and runs listing several PRs sharing this head SHA cannot be separated.",
+    "Explicit workflow expectations use exact names and the latest run per workflow/event for pull_request/push/merge_group only; an older success cannot satisfy a newer skipped run of the same workflow/event. One eligible latest success satisfies each name. No expectations means no coverage requirement; successful workflow conclusions do not prove job-level coverage."
+  ]
+}

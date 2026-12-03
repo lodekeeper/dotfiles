@@ -1,0 +1,92 @@
+{
+  "ok": true,
+  "repo": "ChainSafe/lodestar",
+  "pr": 10745,
+  "prState": "open",
+  "headSha": "c4dedd142d5be09fe60c0761dc560a2b57c65c70",
+  "headRepo": "markolazic01/lodestar",
+  "observedAt": "2026-12-03T13:35:27Z",
+  "verdict": "observed_green",
+  "workflowCoverage": {
+    "requested": [
+      "Tests",
+      "Sim tests"
+    ],
+    "satisfied": true,
+    "workflows": [
+      {
+        "name": "Tests",
+        "satisfied": true,
+        "reason": "success",
+        "latestRuns": [
+          {
+            "id": 46593306600,
+            "workflowId": 24568,
+            "kind": "workflow_run",
+            "name": "Tests",
+            "event": "pull_request",
+            "status": "completed",
+            "conclusion": "success",
+            "attempt": 2,
+            "class": "ok",
+            "url": "https://github.com/ChainSafe/lodestar/actions/runs/46593306600"
+          }
+        ]
+      },
+      {
+        "name": "Sim tests",
+        "satisfied": true,
+        "reason": "success",
+        "latestRuns": [
+          {
+            "id": 46593306549,
+            "workflowId": 3321366,
+            "kind": "workflow_run",
+            "name": "Sim tests",
+            "event": "pull_request",
+            "status": "completed",
+            "conclusion": "success",
+            "attempt": 2,
+            "class": "ok",
+            "url": "https://github.com/ChainSafe/lodestar/actions/runs/46593306549"
+          }
+        ]
+      }
+    ]
+  },
+  "counts": {
+    "ok": 59,
+    "skipped": 0,
+    "failing": 0,
+    "action_required": 0,
+    "pending": 0,
+    "cancelled": 0
+  },
+  "workflowRunsByEvent": {
+    "pull_request_review": {
+      "ok": 1
+    },
+    "pull_request": {
+      "ok": 5
+    },
+    "pull_request_target": {
+      "ok": 1
+    }
+  },
+  "observed": {
+    "workflowRuns": 7,
+    "checkRuns": 52,
+    "statusContexts": 0,
+    "supersededWorkflowRuns": 3,
+    "supersededCheckRuns": 3,
+    "otherPrWorkflowRuns": 0
+  },
+  "nonGreen": [],
+  "supersededNonGreen": [],
+  "caveats": [
+    "Required-check coverage is not evaluated; observed_green is not merge readiness.",
+    "Newest run per workflow/event and newest check per suite/name are current; a newer skipped item does not hide an older executed result.",
+    "Other-PR exclusion matches PR number only and only while PRs are open; fork-PR runs and runs listing several PRs sharing this head SHA cannot be separated.",
+    "Explicit workflow expectations use exact names and the latest run per workflow/event for pull_request/push/merge_group only; an older success cannot satisfy a newer skipped run of the same workflow/event. One eligible latest success satisfies each name. No expectations means no coverage requirement; successful workflow conclusions do not prove job-level coverage."
+  ]
+}
