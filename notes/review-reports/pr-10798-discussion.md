@@ -1,11 +1,25 @@
 PR discussion coverage for ChainSafe/lodestar#10798
 Fetched counts:
-- Issue comments: 7
+- Issue comments: 10
 - Inline review comments: 12
-- Review bodies: 5
+- Review bodies: 6
 Display limit: latest 20 per surface
 
 Issue comments
+- #7363512035 markolazic01 2026-12-03T00:43:15Z
+  https://github.com/ChainSafe/lodestar/pull/10798#issuecomment-7363512035
+  desc updated
+- #7363440681 lodekeeper 2026-12-03T00:39:32Z
+  https://github.com/ChainSafe/lodestar/pull/10798#issuecomment-7363440681
+  Thanks, verified da68fce. The check reads the clock after retrieval and runs before the payload store, ledger and publish, without the extra 500ms reservation. Builder tests pass (26/26), and dropping the check fails ...
+  The PR description still says pending payload attributes are kept only until their bid deadline and that nothing changes when the preferences are already known. Both now go until the attestation deadline.
+- #7363393582 markolazic01 2026-12-03T00:36:59Z
+  https://github.com/ChainSafe/lodestar/pull/10798#issuecomment-7363393582
+  @lodekeeper applied your suggestion, since it is a pretty minor change
+- #7214601782 codecov[bot] 2026-12-03T00:33:49Z
+  https://github.com/ChainSafe/lodestar/pull/10798#issuecomment-7214601782
+  ## [Codecov](https://app.codecov.io/gh/ChainSafe/lodestar/pull/10798?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=ChainSafe) Report
+  :x: Patch coverage is `93.61702%` with `3 lines` in your changes missing coverage. Please review.
 - #7285558776 markolazic01 2026-11-30T16:59:58Z
   https://github.com/ChainSafe/lodestar/pull/10798#issuecomment-7285558776
   self review; lgtm
@@ -16,10 +30,6 @@ Issue comments
   https://github.com/ChainSafe/lodestar/pull/10798#issuecomment-7238863007
   > seems like my builder AI session like this too, it's pretty narrow edge case though
   yes it's pretty narrow, think it's alright compared to the code changes needed. it should help on recovery paths.
-- #7214601782 codecov[bot] 2026-11-27T09:22:21Z
-  https://github.com/ChainSafe/lodestar/pull/10798#issuecomment-7214601782
-  ## [Codecov](https://app.codecov.io/gh/ChainSafe/lodestar/pull/10798?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=ChainSafe) Report
-  :x: Patch coverage is `96.42857%` with `1 line` in your changes missing coverage. Please review.
 - #7195488905 chatgpt-codex-connector[bot] 2026-11-27T01:45:35Z
   https://github.com/ChainSafe/lodestar/pull/10798#issuecomment-7195488905
   <!-- codex-pull-request-review-summary -->
@@ -74,6 +84,10 @@ Inline review comments
   When the payload parent was not recorded by `HeadTracker`, such as immediately after reconnecting, the first `getDependentRoot()` call obtains the branch's root from proposer duties, but this map saves only the event....
 
 Review bodies
+- #6161541217 lodekeeper 2026-12-03T00:28:09Z state=APPROVED
+  https://github.com/ChainSafe/lodestar/pull/10798#pullrequestreview-6161541217
+  Re-reviewed f8b7318..11a1f88. The cutoff now matches Nico's ask. Payload attributes are kept, replayed and pruned as long as a payload can still be retrieved by the attestation deadline of the proposal slot. deadlineB...
+  Builder unit tests pass at 11a1f88 (25/25). Each of these mutants fails at least one test: dropping the post-build head check, dropping the MIN_BUILD_TIME clamp, moving the cutoff back to slot start, and dropping the ...
 - #6099051983 lodekeeper 2026-11-28T16:27:47Z state=APPROVED
   https://github.com/ChainSafe/lodestar/pull/10798#pullrequestreview-6099051983
   Re-checked `a25fc80..f8b7318`: the only changes are a merge of unstable and the corrected comment. The PR diff is otherwise unchanged from what I approved. Codex reports no findings on this head, and CI is green (52/52).

@@ -1,0 +1,275 @@
+{
+  "pr": 10745,
+  "created": "2026-12-03T00:51:09Z",
+  "updated": "2026-12-03T00:51:10Z",
+  "findings": [
+    {
+      "id": "0418da",
+      "file": "packages/builder/src/builder.ts",
+      "line": 247,
+      "severity": "minor",
+      "reviewer": "lodekeeper",
+      "body": "Wins are released by slot only, and the three requests each resolve `head` on their own. A win can drop out of both the poll and the ledger in two ways:\n- the head switches between `getBuilderPendingPayments` and the other two reads, so payments come from one branch and withdrawals and balance from the other\n- our win is on a branch that isn't the head at poll time and becomes canonical later\n\nEither way coverable is overstated by that bid until the next poll. Nothing goes uncovered since the be",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4668698987",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10745,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10745#discussion_r4668698987"
+      },
+      "created": "2026-12-03T00:51:10Z",
+      "updated": "2026-12-03T00:51:10Z"
+    },
+    {
+      "id": "721a20",
+      "file": "packages/builder/test/unit/builder.test.ts",
+      "line": 267,
+      "severity": "minor",
+      "reviewer": "lodekeeper",
+      "body": "Changing `settlePaymentsBefore(headSlot + 1)` to `settlePaymentsBefore(headSlot)` keeps all tests green, since the wins here are at slots 1 and 3 with the head at 2. A win at exactly the head slot, and a `head_v2` that arrives while `getBuilderPendingPayments` is still pending (it must not release the win at the new head slot), would pin both invariants.",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4668699004",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10745,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10745#discussion_r4668699004"
+      },
+      "created": "2026-12-03T00:51:10Z",
+      "updated": "2026-12-03T00:51:10Z"
+    },
+    {
+      "id": "6be823",
+      "file": "packages/builder/src/services/builderStatusTracker.ts",
+      "line": 49,
+      "severity": "nit",
+      "reviewer": "lodekeeper",
+      "body": "nit: if this fails, every win since the last good poll stays reserved for another full epoch; retrying on the next slot until a poll succeeds would recover sooner. Also, if it fails at startup the status is `active` but the balance stays `undefined`, so the bidder logs \"Builder is not active, not bidding\" with `status: \"active\"` every slot.",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4668699017",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10745,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10745#discussion_r4668699017"
+      },
+      "created": "2026-12-03T00:51:10Z",
+      "updated": "2026-12-03T00:51:10Z"
+    },
+    {
+      "id": "4d9fe6",
+      "file": "packages/builder/src/builder.ts",
+      "line": 265,
+      "severity": "nit",
+      "reviewer": "chatgpt-codex-connector[bot]",
+      "body": "**<sub><sub>![P1 Badge](https://img.shields.io/badge/P1-orange?style=flat)</sub></sub>  Reconcile bids after their payments move to withdrawals**\n\nWhen a normal full child block follows a won bid, `applyParentExecutionPayload` moves that bid from `builder_pending_payments` into `builder_pending_withdrawals` immediately (`packages/state-transition/src/block/processParentExecutionPayload.ts:59-62`). This predicate only sees the now-empty payment slot, so the ledger keeps the bid unsettled even tho",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4687598203",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10745,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10745#discussion_r4687598203"
+      },
+      "created": "2026-12-03T00:51:10Z",
+      "updated": "2026-12-03T00:51:10Z",
+      "needs_reverify": true,
+      "reverify": {
+        "events": [
+          {
+            "at": "2026-12-03T00:51:10Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10745,
+              "id": "4687601220",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10745#discussion_r4687601220",
+              "author": "lodekeeper",
+              "in_reply_to_id": null
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          },
+          {
+            "at": "2026-12-03T00:51:10Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10745,
+              "id": "4741270198",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10745#discussion_r4741270198",
+              "author": "chatgpt-codex-connector[bot]",
+              "in_reply_to_id": null
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          }
+        ],
+        "last_event_at": "2026-12-03T00:51:10Z"
+      }
+    },
+    {
+      "id": "0d52da",
+      "file": "packages/builder/src/builder.ts",
+      "line": 265,
+      "severity": "minor",
+      "reviewer": "lodekeeper",
+      "body": "The payment doesn't stay in `builder_pending_payments` until the epoch transition anymore. With the deferred payload (alpha.6), the next block that builds on our full block runs `apply_parent_execution_payload`: `settle_builder_payment` moves the payment to `builder_pending_withdrawals` and clears the entry, and `process_withdrawals` in the same block can debit it right away (`processParentExecutionPayload.ts`, then `processWithdrawals` in `processBlock`). That is the normal path for a bid we wo",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4687601220",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10745,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10745#discussion_r4687601220"
+      },
+      "created": "2026-12-03T00:51:10Z",
+      "updated": "2026-12-03T00:51:10Z",
+      "matched_findings": [
+        "4d9fe6"
+      ],
+      "needs_reverify": true,
+      "reverify": {
+        "events": [
+          {
+            "at": "2026-12-03T00:51:10Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10745,
+              "id": "4741270198",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10745#discussion_r4741270198",
+              "author": "chatgpt-codex-connector[bot]",
+              "in_reply_to_id": null
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          }
+        ],
+        "last_event_at": "2026-12-03T00:51:10Z"
+      }
+    },
+    {
+      "id": "3de567",
+      "file": "packages/builder/src/services/bidLedger.ts",
+      "line": 233,
+      "severity": "minor",
+      "reviewer": "nflaig",
+      "body": "> \ud83e\udd16 AI-generated review comment (Claude Code)\n\nThe epoch poll runs at the epoch tick, when the head is usually still in the previous epoch, so this only fires at the start of epoch `bidEpoch + 3`, 65 to 96 slots after the win. That is roughly the old 3 epoch timer, while the payment is already deducted as pending or from the balance, so it is counted twice in the meantime.",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4695720991",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10745,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10745#discussion_r4695720991"
+      },
+      "created": "2026-12-03T00:51:10Z",
+      "updated": "2026-12-03T00:51:10Z"
+    },
+    {
+      "id": "27e2ed",
+      "file": "packages/builder/src/builder.ts",
+      "line": 271,
+      "severity": "nit",
+      "reviewer": "chatgpt-codex-connector[bot]",
+      "body": "**<sub><sub>![P2 Badge](https://img.shields.io/badge/P2-yellow?style=flat)</sub></sub>  Preserve settlement for wins observed after the poll**\n\nIf the state poll completes while `BlockObserver` is still fetching a block at or below `head.slot`, this call finds no recorded win and forgets that the slot was already accounted for. When `recordWin` runs later, it marks the bid unsettled even though `pendingPaymentsGwei` already contains its payment, so builders near their balance double-count the wi",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4741270185",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10745,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10745#discussion_r4741270185"
+      },
+      "created": "2026-12-03T00:51:10Z",
+      "updated": "2026-12-03T00:51:10Z",
+      "needs_reverify": true,
+      "reverify": {
+        "events": [
+          {
+            "at": "2026-12-03T00:51:10Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10745,
+              "id": "4741270198",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10745#discussion_r4741270198",
+              "author": "chatgpt-codex-connector[bot]",
+              "in_reply_to_id": null
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          }
+        ],
+        "last_event_at": "2026-12-03T00:51:10Z"
+      }
+    },
+    {
+      "id": "cb6123",
+      "file": "packages/builder/src/builder.ts",
+      "line": 269,
+      "severity": "nit",
+      "reviewer": "chatgpt-codex-connector[bot]",
+      "body": "**<sub><sub>![P2 Badge](https://img.shields.io/badge/P2-yellow?style=flat)</sub></sub>  Serialize status polls before retrying in the next slot**\n\nAfter a failed poll leaves `builderStatusStale` true, an epoch poll that spans into the next slot runs concurrently with the slot retry. If the newer poll finishes first and settles a newly won bid, the older poll can then overwrite `BuilderStatusTracker` with an earlier balance and pending-payment total while leaving that bid settled; `builderStatusS",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4741270198",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10745,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10745#discussion_r4741270198"
+      },
+      "created": "2026-12-03T00:51:10Z",
+      "updated": "2026-12-03T00:51:10Z",
+      "matched_findings": [
+        "4d9fe6",
+        "0d52da",
+        "27e2ed"
+      ]
+    },
+    {
+      "id": "15168c",
+      "file": "packages/builder/README.md",
+      "line": 24,
+      "severity": "minor",
+      "reviewer": "markolazic01",
+      "body": "should probably rephrase this",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4743304503",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10745,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10745#discussion_r4743304503"
+      },
+      "created": "2026-12-03T00:51:10Z",
+      "updated": "2026-12-03T00:51:10Z"
+    }
+  ],
+  "sync": {
+    "github": {
+      "ChainSafe/lodestar": {
+        "last_comment_id": "4750356190",
+        "last_synced": "2026-12-03T00:51:10Z",
+        "last_imported": 9,
+        "last_reverify_updates": 4
+      }
+    }
+  }
+}

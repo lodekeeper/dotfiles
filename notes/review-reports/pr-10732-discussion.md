@@ -1,15 +1,15 @@
 PR discussion coverage for ChainSafe/lodestar#10732
 Fetched counts:
 - Issue comments: 8
-- Inline review comments: 54
-- Review bodies: 10
+- Inline review comments: 57
+- Review bodies: 11
 Display limit: latest 20 per surface
 
 Issue comments
-- #7164498469 codecov[bot] 2026-12-02T16:56:38Z
+- #7164498469 codecov[bot] 2026-12-03T00:30:30Z
   https://github.com/ChainSafe/lodestar/pull/10732#issuecomment-7164498469
   ## [Codecov](https://app.codecov.io/gh/ChainSafe/lodestar/pull/10732?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=ChainSafe) Report
-  :x: Patch coverage is `87.15596%` with `28 lines` in your changes missing coverage. Please review.
+  :x: Patch coverage is `87.55760%` with `27 lines` in your changes missing coverage. Please review.
 - #7109962170 chatgpt-codex-connector[bot] 2026-12-01T13:34:19Z
   https://github.com/ChainSafe/lodestar/pull/10732#issuecomment-7109962170
   <!-- codex-pull-request-review-summary -->
@@ -38,6 +38,15 @@ Issue comments
   @lodekeeper all of the issues you listed should be resolved now, can you recheck and resolve the discussions
 
 Inline review comments
+- #4778129926 lodekeeper 2026-12-03T00:28:10Z packages/cli/src/cmds/builder/apiServer.ts:14 reply-to=4772942737
+  https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4778129926
+  Verified 426baa6: 1MB and the updated comment are consistent, so my earlier note about the comment no longer applies. Still LGTM.
+- #4777889168 markolazic01 2026-12-02T23:58:40Z packages/cli/src/cmds/builder/apiServer.ts:14 reply-to=4772942737
+  https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4777889168
+  alright, I put it back
+- #4777810992 nflaig 2026-12-02T23:49:58Z packages/cli/src/cmds/builder/apiServer.ts:14 reply-to=4772942737
+  https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4777810992
+  @markolazic01 honestly i would just keep it at 1 mb for now, it's unrealistic that it will be larger and ssz is the defacto standard wire format
 - #4777748542 lodekeeper 2026-12-02T23:43:25Z packages/cli/src/cmds/builder/apiServer.ts:14 reply-to=4772942737
   https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4777748542
   Makes sense. The comment above needs an update with it, since it would still say ~140KB and that blocks with a slashing do not fit. With 5MB the limit covers the type maximum including an attester slashing (~2.45MB SS...
@@ -93,17 +102,12 @@ Inline review comments
 - #4754568827 lodekeeper 2026-12-01T13:09:26Z packages/builder/src/services/proposerDutiesTracker.ts:78 reply-to=4670124160
   https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4754568827
   Also dropped in 98b812e: a head seen while a fetch of the same epoch is in flight is skipped, and the next head refetches if the root still differs (checked with a local test). Duties of the next epoch are first neede...
-- #4754568442 lodekeeper 2026-12-01T13:09:24Z packages/builder/src/services/proposerDutiesTracker.ts:56 reply-to=4670124150
-  https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4754568442
-  Dropped on purpose in 98b812e, and I agree with it. With the Fulu lookahead, duties of the current epoch only change on a reorg more than an epoch deep. Duties of the next epoch can only change around the epoch bounda...
-- #4706314908 lodekeeper 2026-11-26T09:32:44Z packages/cli/src/cmds/builder/apiServer.ts:12 reply-to=4706056100
-  https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4706314908
-  1 MiB is a sensible default. The only large body is a signed block in `submitSignedBeaconBlock`, and the attester slashing dominates its size. A block without a slashing tops out around 140 KiB (8 electra attestations...
-- #4705833175 nflaig 2026-11-26T09:18:16Z packages/builder/src/api/impl.ts:24
-  https://github.com/ChainSafe/lodestar/pull/10732#discussion_r4705833175
-  this doesn't make sense, we should not serve bids, ideally we should stop serving bid after the attestation deadline of each slot
 
 Review bodies
+- #6161143050 lodekeeper 2026-12-02T23:49:10Z state=APPROVED
+  https://github.com/ChainSafe/lodestar/pull/10732#pullrequestreview-6161143050
+  Re-checked `34b075b..c5df389`. The 5 MiB limit and updated explanation address the remaining size discussion. No blocking findings in the final delta.
+  Local verification: 8/8 existing server tests and 6/6 additional transport checks pass. Large slashing-containing blocks pass the JSON/SSZ codecs with the new limit and are rejected with the former 1 MiB setting; bodi...
 - #6133560824 lodekeeper 2026-12-01T14:43:29Z state=APPROVED
   https://github.com/ChainSafe/lodestar/pull/10732#pullrequestreview-6133560824
   Everything from my reviews, Nico's and codex's is addressed on `34b075b`.

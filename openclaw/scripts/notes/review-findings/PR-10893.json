@@ -1,0 +1,37 @@
+{
+  "pr": 10893,
+  "created": "2026-12-03T00:50:50Z",
+  "updated": "2026-12-03T00:50:50Z",
+  "findings": [
+    {
+      "id": "e7e464",
+      "file": "packages/builder/src/services/executionPayloadBid.ts",
+      "line": 148,
+      "severity": "nit",
+      "reviewer": "nflaig",
+      "body": "bit skeptical about all these checks, there are many ways a payload can be invalid that we cannot check on the CL side, if you wanna make sure it's valid you'd have a execution client re-execute it. it's definitely fine to sanity check some values here but I wouldn't overcomplicate it, in the end, we rely on the connected EL or custom building engine to produce valid payloads",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4773074368",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10893,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10893#discussion_r4773074368"
+      },
+      "created": "2026-12-03T00:50:50Z",
+      "updated": "2026-12-03T00:50:50Z"
+    }
+  ],
+  "sync": {
+    "github": {
+      "ChainSafe/lodestar": {
+        "last_comment_id": "4776266009",
+        "last_synced": "2026-12-03T00:50:50Z",
+        "last_imported": 1,
+        "last_reverify_updates": 0
+      }
+    }
+  }
+}

@@ -3,6 +3,7 @@
 
 This prevents review follow-up passes from checking only inline review comments
 while missing issue-level PR comments or review bodies.
+Local BACKLOG references are separate, non-authoritative context pointers only.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -26,9 +28,49 @@ KIND_LABELS = {
     "review_body": ("Review body", "Review bodies"),
 }
 
+LOCAL_CONTEXT_WARNING = (
+    "Non-authoritative context pointers only. Read referenced entries and surrounding "
+    "context and verify their "
+    "source/current head before a verdict; matches are not open findings, and no "
+    "matches do not establish that other sessions have no findings."
+)
+
 
 def workspace_root() -> Path:
     return Path(__file__).resolve().parents[2]
+
+
+def local_backlog_context(repo: str, pr: int) -> dict[str, Any]:
+    context: dict[str, Any] = {
+        "status": "not_applicable",
+        "path": "BACKLOG.md",
+        "lineNumbers": [],
+        "warning": LOCAL_CONTEXT_WARNING,
+    }
+    if repo.casefold() != "chainsafe/lodestar":
+        return context
+
+    try:
+        text = (workspace_root() / "BACKLOG.md").read_text(encoding="utf-8")
+    except FileNotFoundError:
+        context["status"] = "missing"
+        return context
+    except (OSError, UnicodeError):
+        context["status"] = "unreadable"
+        return context
+
+    reference = re.compile(
+        rf"(?<![\w/#.-])#{pr}(?!\w)"
+        rf"|(?<![\w/.-])(?:ChainSafe/)?lodestar#{pr}(?!\w)"
+        rf"|https://github\.com/ChainSafe/lodestar/pull/{pr}(?!\w)",
+        re.IGNORECASE,
+    )
+    context["status"] = "scanned"
+    context["lineNumbers"] = [
+        number for number, line in enumerate(text.splitlines(), start=1)
+        if reference.search(line)
+    ]
+    return context
 
 
 def bail_if_github_suspended(skip_guard: bool) -> None:
@@ -158,6 +200,7 @@ def render_text(
     limit: int,
     body_lines: int,
     max_body_chars: int,
+    local_context: dict[str, Any],
 ) -> str:
     counts = {kind: 0 for kind in KIND_LABELS}
     for item in items:
@@ -170,6 +213,11 @@ def render_text(
     if author_filters:
         lines.append(f"Author filter: {', '.join(author_filters)}")
     lines.append(f"Display limit: latest {limit} per surface")
+
+    lines.extend(["", "Local BACKLOG context (not GitHub discussion)", local_context["warning"]])
+    lines.append(f"Scan status: {local_context['status']}")
+    for number in local_context["lineNumbers"]:
+        lines.append(f"- {local_context['path']}:{number}")
 
     for kind, (label, plural_label) in KIND_LABELS.items():
         section_items = [item for item in displayed_items if item["kind"] == kind]
@@ -286,6 +334,7 @@ def main() -> int:
 
     displayed.sort(key=item_time, reverse=True)
     counts = {kind: sum(1 for item in items if item["kind"] == kind) for kind in KIND_LABELS}
+    local_context = local_backlog_context(args.repo, args.pr)
 
     if args.json:
         print(
@@ -298,6 +347,7 @@ def main() -> int:
                     "generatedAt": datetime.now(tz=timezone.utc).isoformat(),
                     "items": filtered,
                     "displayedItems": displayed,
+                    "localBacklogContext": local_context,
                 },
                 indent=2,
                 sort_keys=True,
@@ -314,6 +364,7 @@ def main() -> int:
                 args.limit,
                 args.body_lines,
                 args.max_body_chars,
+                local_context,
             )
         )
 

@@ -1,0 +1,115 @@
+{
+  "pr": 10853,
+  "created": "2026-12-03T00:50:54Z",
+  "updated": "2026-12-03T00:50:55Z",
+  "findings": [
+    {
+      "id": "cbad31",
+      "file": "packages/builder/src/services/bidder.ts",
+      "line": 89,
+      "severity": "major",
+      "reviewer": "lodekeeper",
+      "body": "Since re-emissions are now expected, a late one is worth handling. The beacon node re-prepares on `ptc_quorum` and on a payload imported with a present PTC verdict. Both can land after the bid deadline (95% by default), e.g. a quorum reached late or a re-prepare whose fcU takes a while. This loop then aborts the old build (counted as `superseded`), and the new build fails in `orchestrator.run` with `PREPARE_DEADLINE_REACHED`, which ends in `logger.error(\"Failed to bid\")` and `BidResult.error`. T",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4741706005",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10853,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10853#discussion_r4741706005"
+      },
+      "created": "2026-12-03T00:50:55Z",
+      "updated": "2026-12-03T00:50:55Z",
+      "needs_reverify": true,
+      "reverify": {
+        "events": [
+          {
+            "at": "2026-12-03T00:50:55Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10853,
+              "id": "4741938700",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10853#discussion_r4741938700",
+              "author": "chatgpt-codex-connector[bot]",
+              "in_reply_to_id": null
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          },
+          {
+            "at": "2026-12-03T00:50:55Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10853,
+              "id": "4757810689",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10853#discussion_r4757810689",
+              "author": "chatgpt-codex-connector[bot]",
+              "in_reply_to_id": null
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          }
+        ],
+        "last_event_at": "2026-12-03T00:50:55Z"
+      }
+    },
+    {
+      "id": "9519ac",
+      "file": "packages/builder/src/services/bidder.ts",
+      "line": 91,
+      "severity": "nit",
+      "reviewer": "chatgpt-codex-connector[bot]",
+      "body": "**<sub><sub>![P2 Badge](https://img.shields.io/badge/P2-yellow?style=flat)</sub></sub>  Abort superseded work before dropping late attributes**\n\nWhen a parent-payload variant changes just after the bid deadline while the previous variant is still in `getPayload` (which may run for the configured retrieval timeout), this early return runs before the supersession loop, so the previous job is never aborted. If that retrieval completes, the earlier `onPayloadAttributes` invocation still stores and a",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4741938700",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10853,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10853#discussion_r4741938700"
+      },
+      "created": "2026-12-03T00:50:55Z",
+      "updated": "2026-12-03T00:50:55Z",
+      "matched_findings": [
+        "cbad31"
+      ]
+    },
+    {
+      "id": "8fed74",
+      "file": "packages/builder/src/services/bidder.ts",
+      "line": 84,
+      "severity": "nit",
+      "reviewer": "chatgpt-codex-connector[bot]",
+      "body": "**<sub><sub>![P2 Badge](https://img.shields.io/badge/P2-yellow?style=flat)</sub></sub>  Abort superseded builds before the past-slot guard**\n\nWhen a replacement `payload_attributes` event is emitted before the proposal slot but is delivered after the slot boundary, the `slot <= clock.getCurrentSlot()` return still runs before this cancellation scan. With the default 95% bid deadline and 1 s retrieval timeout, the old variant can still be in `getPayload` after the slot starts; it remains in `acti",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4757810689",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10853,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10853#discussion_r4757810689"
+      },
+      "created": "2026-12-03T00:50:55Z",
+      "updated": "2026-12-03T00:50:55Z",
+      "matched_findings": [
+        "cbad31"
+      ]
+    }
+  ],
+  "sync": {
+    "github": {
+      "ChainSafe/lodestar": {
+        "last_comment_id": "4758176447",
+        "last_synced": "2026-12-03T00:50:55Z",
+        "last_imported": 3,
+        "last_reverify_updates": 2
+      }
+    }
+  }
+}

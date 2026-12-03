@@ -97,5 +97,106 @@ class DiscussionIngestionTests(unittest.TestCase):
                 self.assertEqual(stderr.getvalue(), f"ERROR: invalid discussion record from {ENDPOINT} at output line 1\n")
 
 
+class LocalBacklogContextTests(unittest.TestCase):
+    def scan(self, text, repo="ChainSafe/lodestar"):
+        with patch.object(DISCUSSION.Path, "read_text", return_value=text):
+            return DISCUSSION.local_backlog_context(repo, 10798)
+
+    def test_exact_references_return_only_deduplicated_line_numbers(self):
+        text = (
+            "### PR #10798 PRIVATE_CONTEXT\n"
+            "- #10798 and #10798 again\n"
+            "- ChainSafe/lodestar#10798\n"
+            "- lodestar#10798\n"
+            "- https://github.com/ChainSafe/lodestar/pull/10798/files\n"
+            "- #107980 #10798suffix\n"
+            "- Other/repo#10798 Other/lodestar#10798\n"
+            "- https://github.com/Other/repo/pull/10798\n"
+            "- https://github.com/ChainSafe/lodestar/pull/107980\n"
+            "- Not-ChainSafe/lodestar#10798 evil-lodestar#10798\n"
+            "- Other/evil-lodestar#10798 Other/evil.lodestar#10798\n"
+            "- Other/repo-#10798 Other/repo.#10798\n"
+        )
+        result = self.scan(text)
+        self.assertEqual(result["status"], "scanned")
+        self.assertEqual(result["lineNumbers"], [1, 2, 3, 4, 5])
+        self.assertNotIn("PRIVATE_CONTEXT", json.dumps(result))
+
+    def test_case_insensitive_repository_and_qualified_references(self):
+        result = self.scan("CHAINSafe/LODESTAR#10798", "chainsafe/LODESTAR")
+        self.assertEqual(result["lineNumbers"], [1])
+
+    def test_foreign_repository_does_not_read_backlog(self):
+        with patch.object(DISCUSSION.Path, "read_text", side_effect=AssertionError("unexpected read")):
+            result = DISCUSSION.local_backlog_context("Other/repo", 10798)
+        self.assertEqual(result["status"], "not_applicable")
+        self.assertEqual(result["lineNumbers"], [])
+
+    def test_recovery_banner_and_done_status_never_become_a_verdict(self):
+        result = self.scan(
+            "> DO NOT ACT ON ENTRIES BELOW — under recovery\n"
+            "### ✅ PR #10798\n- Status: Done\n"
+        )
+        self.assertEqual(result["lineNumbers"], [2])
+        self.assertIn("Non-authoritative", result["warning"])
+        self.assertIn("verify", result["warning"])
+        self.assertEqual(set(result), {"status", "path", "lineNumbers", "warning"})
+
+    def test_no_matches_are_not_clearance(self):
+        result = self.scan("# BACKLOG\n- unrelated\n")
+        self.assertEqual(result["status"], "scanned")
+        self.assertEqual(result["lineNumbers"], [])
+        self.assertIn("no matches do not establish", result["warning"])
+
+    def test_read_failures_are_explicit_without_echoing_content(self):
+        for error, status in (
+            (FileNotFoundError("PRIVATE_CONTEXT"), "missing"),
+            (PermissionError("PRIVATE_CONTEXT"), "unreadable"),
+            (UnicodeError("PRIVATE_CONTEXT"), "unreadable"),
+        ):
+            with self.subTest(status=status, error=type(error).__name__):
+                with patch.object(DISCUSSION.Path, "read_text", side_effect=error):
+                    result = DISCUSSION.local_backlog_context("ChainSafe/lodestar", 10798)
+                self.assertEqual(result["status"], status)
+                self.assertEqual(result["lineNumbers"], [])
+                self.assertNotIn("PRIVATE_CONTEXT", json.dumps(result))
+
+    def run_cli(self, options):
+        stdout = io.StringIO()
+        argv = [str(SCRIPT), "10798", "--skip-github-guard", *options]
+        with patch.object(sys, "argv", argv), patch.object(DISCUSSION.shutil, "which", return_value="/mock/gh"):
+            with redirect_stdout(stdout):
+                self.assertEqual(DISCUSSION.main(), 0)
+        return stdout.getvalue()
+
+    def test_cli_keeps_local_context_separate_from_filtered_github_coverage(self):
+        with patch.object(DISCUSSION, "gh_items", return_value=[]) as gh:
+            with patch.object(DISCUSSION.Path, "read_text", return_value="#10798 PRIVATE_CONTEXT"):
+                output = self.run_cli(["--json", "--author", "someone", "--limit", "1"])
+        result = json.loads(output)
+        self.assertEqual(gh.call_count, 3)
+        self.assertEqual(result["items"], [])
+        self.assertEqual(result["displayedItems"], [])
+        self.assertTrue(all(count == 0 for count in result["counts"].values()))
+        self.assertEqual(result["localBacklogContext"]["lineNumbers"], [1])
+        self.assertNotIn("PRIVATE_CONTEXT", output)
+
+    def test_cli_text_surfaces_pointers_without_private_text(self):
+        with patch.object(DISCUSSION, "gh_items", return_value=[]):
+            with patch.object(DISCUSSION.Path, "read_text", return_value="#10798 PRIVATE_CONTEXT"):
+                output = self.run_cli([])
+        self.assertIn("Scan status: scanned", output)
+        self.assertIn("BACKLOG.md:1", output)
+        self.assertIn("Non-authoritative", output)
+        self.assertNotIn("PRIVATE_CONTEXT", output)
+
+    def test_check_only_reads_neither_backlog_nor_github(self):
+        with patch.object(DISCUSSION, "local_backlog_context", side_effect=AssertionError("unexpected scan")):
+            with patch.object(DISCUSSION, "gh_items", side_effect=AssertionError("unexpected GitHub call")):
+                result = json.loads(self.run_cli(["--check-only", "--json"]))
+        self.assertTrue(result["checkOnly"])
+        self.assertNotIn("localBacklogContext", result)
+
+
 if __name__ == "__main__":
     unittest.main()

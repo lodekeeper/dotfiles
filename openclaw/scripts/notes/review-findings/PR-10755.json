@@ -1,0 +1,99 @@
+{
+  "pr": 10755,
+  "created": "2026-12-03T00:51:04Z",
+  "updated": "2026-12-03T00:51:04Z",
+  "findings": [
+    {
+      "id": "e2e10d",
+      "file": "scripts/kurtosis/run-builder.sh",
+      "line": 47,
+      "severity": "minor",
+      "reviewer": "lodekeeper",
+      "body": "The description says the downloaded network config and jwt secret are removed before downloading them again, but nothing here removes them. If that was meant to be in this commit:\n```suggestion\nrm -rf \"$TEMP\"/netcfg \"$TEMP\"/jwt\nkurtosis files download builder-dev el_cl_genesis_data \"$TEMP\"/netcfg\n```",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4680421024",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10755,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10755#discussion_r4680421024"
+      },
+      "created": "2026-12-03T00:51:04Z",
+      "updated": "2026-12-03T00:51:04Z"
+    },
+    {
+      "id": "adb5ea",
+      "file": ".github/workflows/nightly-builder-smoke.yml",
+      "line": 117,
+      "severity": "minor",
+      "reviewer": "lodekeeper",
+      "body": "Could the check also fail on rejected requests? With the API under test, a rejection means the proposer's auth no longer matches the builder's, and the test would still pass as long as one bid was served. The `rejected` label comes from #10732, and the line is absent while it stays 0.\n```suggestion\n          SERVED=\"$(metric 'bc_builder_api_bid_requests_total{result=\"served\"}')\"\n          REJECTED=\"$(metric 'bc_builder_api_bid_requests_total{result=\"rejected\"}')\"\n          SUBMISSIONS=\"$(metric ",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4680421056",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10755,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10755#discussion_r4680421056"
+      },
+      "created": "2026-12-03T00:51:04Z",
+      "updated": "2026-12-03T00:51:04Z",
+      "needs_reverify": true,
+      "reverify": {
+        "events": [
+          {
+            "at": "2026-12-03T00:51:04Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10755,
+              "id": "4686502817",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10755#discussion_r4686502817",
+              "author": "chatgpt-codex-connector[bot]",
+              "in_reply_to_id": null
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          }
+        ],
+        "last_event_at": "2026-12-03T00:51:04Z"
+      }
+    },
+    {
+      "id": "e0fbe0",
+      "file": ".github/workflows/nightly-builder-smoke.yml",
+      "line": 113,
+      "severity": "minor",
+      "reviewer": "chatgpt-codex-connector[bot]",
+      "body": "**<sub><sub>![P2 Badge](https://img.shields.io/badge/P2-yellow?style=flat)</sub></sub>  Verify successful block forwarding in the smoke test**\n\nIf the builder-to-beacon-node `publishBlockV2` call consistently returns a 4xx, this smoke assertion can still pass: `packages/builder/src/api/impl.ts:173-187` increments this metric before awaiting and checking that response, while the validator beacon node independently both submits to the builder and gossips the same block (`packages/beacon-node/src/a",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4686502817",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10755,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10755#discussion_r4686502817"
+      },
+      "created": "2026-12-03T00:51:04Z",
+      "updated": "2026-12-03T00:51:04Z",
+      "matched_findings": [
+        "adb5ea"
+      ]
+    }
+  ],
+  "sync": {
+    "github": {
+      "ChainSafe/lodestar": {
+        "last_comment_id": "4686814930",
+        "last_synced": "2026-12-03T00:51:04Z",
+        "last_imported": 3,
+        "last_reverify_updates": 1
+      }
+    }
+  }
+}
