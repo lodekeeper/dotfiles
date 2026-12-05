@@ -47,7 +47,7 @@ Full-text lessons through 2026-10-05: `memory/lessons-archive.md`. One line + da
 - 2026-03-18: Follow repo migration patterns before inventing types or helpers. Keep the fork's `unstable` synced before opening PRs.
 - 2026-04-26: Stamp reviewer artifacts with `Reviewed commit: <SHA>` and verify it matches HEAD.
 - 2026-10-06 → 10-26: Before opening a PR, check open PRs (deletions too) and Nico's in-flight work, build exactly the trigger asked for, and don't PR a passing suggestion from someone else's thread. For low-impact drift, ask "PR or leave it?".
-- 2026-10-12: Before approving, reconcile every open bot/inline finding against the code (#10329 approved past a valid codex P2).
+- 2026-10-12: Before approving, reconcile every open bot/inline finding against the code (#10329 approved past a valid codex P2). A parallel session's finding counts even if it lives only in Discord; grep BACKLOG for the PR number first (#10798, 12-03).
 - 2026-11-16: A merge conflict is a behavior question. Re-check both sides' contracts on the merged result, not the markers, and scope the PR body to checks run on that head (#10623: pubkey trust modes vs upstream's Heze gate removal).
 - 2026-11-19: Keep a temp CI trigger until every gated workflow is green on the final head. 5/6 on an older config isn't green (#10666).
 - 2026-11-24: A suggestion block must be self-contained. My #10744 one needed an import and test edits; applied from the UI it broke the head.
@@ -78,6 +78,7 @@ Full-text lessons through 2026-10-05: `memory/lessons-archive.md`. One line + da
 - 2026-10-30: A finished turn isn't a delivered reply (a stalled waiter failed the run pre-reply; results sat ~5.5h). Check the gateway log, then post once.
 - 2026-10-30: Clear-and-retry can't converge when one unit outgrows the cap, and it starves the rest. Measure rate × cap before relaunching.
 - 2026-11-01: A continuity file past the read window truncates silently (STATE.md at 280 KB). Archive it byte-exact and keep the handoff ~10 KB.
+- 2026-12-03: A detached orchestrator checks each launch's exit code before polling. One missing kurtosis reverse proxy cost 40 min per A/B arm.
 - 2026-11-13: In a shared container, signal exact owned PIDs only. A worker's pattern-matched stop killed a sibling baseline build. Say so in worker briefs.
 
 **Verification & claims**
@@ -103,6 +104,9 @@ Full-text lessons through 2026-10-05: `memory/lessons-archive.md`. One line + da
 - 2026-11-08: A green play isn't live state: a failed task skips Ansible handlers, so the rerun never restarts. Compare the templated file with the live rule. Size stores from finished nodes (geth 86G → 113G).
 - 2026-11-10/21: Check the live runtime before reading it. Hosts with their own `NODE_OPTIONS` miss an image fix (Node 26 soak); Bun reports a Node-compat `process.version` (feat1). The newest upgrade is a suspect, not a cause: getBlobsV2's jump was #10329 moving the call.
 - 2026-11-13: "Pre-existing" needs a baseline run, not equal inputs. Same pre-state args hid that deferred BLS resolution saw concurrent cache appends; real signed batches failed only with my fix (#10623).
+- 2026-12-04: A CL-side EL timer (newPayload, getBlobsV2) includes our main-thread wait. Get the EL's own exec timings before blaming it. protoplanetary: 9 of 32 late slots were Lodestar freezes (#10987).
+- 2026-12-02/04: Security verdicts keep three claims apart: library defect, harness result, proven Lodestar impact. A passing harness isn't live-network proof; one verdict rose to Medium only after a live A/B.
+- 2026-12-02/03: A failed topic run can strand a Nico question. Read its last user message, not just the run status (two "tldr" asks sat unanswered behind provider failures).
 - 2026-10-07: Compiler evidence beats source-review assumptions (SSZ ViewDU generic invariance). Check existing SSZ limits/decoders before adding validation.
 
 **Judgment & people**
