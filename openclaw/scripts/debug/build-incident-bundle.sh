@@ -343,6 +343,14 @@ fi
 
 cat >>"$OUTPUT" <<'EOF'
 
+## Latency attribution (when applicable)
+
+- [ ] Identify the actual CL-to-EL endpoint/host pair, RPC method and matching request/block hash.
+- [ ] Record source timestamps, time zones and clock-offset uncertainty; merged-log ordering alone is not causal evidence.
+- [ ] Record CL RPC wall time and EL internal duration with their timer boundaries. Their difference is unattributed latency, not automatically CL scheduling delay or EL execution time.
+- [ ] Check CL main-thread/event-loop/GC evidence alongside EL processing, transport and queuing before assigning latency to a client.
+- [ ] Mark missing or unmatched timing evidence and keep attribution unknown when it is insufficient. Concurrent activity (e.g. getBlobs) alone does not establish a causal mechanism.
+
 ## Incident timeline notes
 
 - [ ] First symptom observed (timestamp + source)
