@@ -1,11 +1,24 @@
 PR discussion coverage for ChainSafe/lodestar#10853
 Fetched counts:
-- Issue comments: 3
-- Inline review comments: 10
-- Review bodies: 4
+- Issue comments: 4
+- Inline review comments: 11
+- Review bodies: 5
 Display limit: latest 20 per surface
 
+Local BACKLOG context (not GitHub discussion)
+Non-authoritative context pointers only. Read referenced entries and surrounding context and verify their source/current head before a verdict; matches are not open findings, and no matches do not establish that other sessions have no findings.
+Scan status: scanned
+- BACKLOG.md:7
+- BACKLOG.md:9
+- BACKLOG.md:95
+- BACKLOG.md:306
+- BACKLOG.md:307
+
 Issue comments
+- #7409147324 codecov[bot] 2026-12-04T10:45:15Z
+  https://github.com/ChainSafe/lodestar/pull/10853#issuecomment-7409147324
+  ## [Codecov](https://app.codecov.io/gh/ChainSafe/lodestar/pull/10853?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=ChainSafe) Report
+  :white_check_mark: All modified and coverable lines are covered by tests.
 - #7362429297 markolazic01 2026-12-02T23:47:29Z
   https://github.com/ChainSafe/lodestar/pull/10853#issuecomment-7362429297
   resolved conflicts
@@ -18,21 +31,25 @@ Issue comments
   @codex review
 
 Inline review comments
-- #4758176447 lodekeeper 2026-12-01T17:28:22Z packages/builder/src/services/bidder.ts:84 reply-to=4757810689
+- #4798939772 nflaig 2026-12-04T11:03:51Z packages/builder/src/services/bidder.ts:99
+  https://github.com/ChainSafe/lodestar/pull/10853#discussion_r4798939772
+  🤖 Integration note for #10798: its current version deliberately accepts attributes after the normal bid deadline and into the proposal slot, until the attestation cutoff. These two guards would discard that behavior i...
+  When combining the PRs, keep the supersession scan first, then use the late-build cutoff from #10798. Please retain tests for both a late replacement and late preference replay. This concerns the combined stack, not a...
+- #4758176447 lodekeeper 2026-12-01T17:28:22Z packages/builder/src/services/bidder.ts:102 reply-to=4757810689
   https://github.com/ChainSafe/lodestar/pull/10853#discussion_r4758176447
   Verified on 9d9bc6f. The past-slot return now runs after the supersession scan, and the new "proposal slot started" case covers it. The bidder tests pass 17/17, and moving the guard back above the scan fails that case.
-- #4758114339 markolazic01 2026-12-01T17:23:34Z packages/builder/src/services/bidder.ts:84 reply-to=4757810689
+- #4758114339 markolazic01 2026-12-01T17:23:34Z packages/builder/src/services/bidder.ts:102 reply-to=4757810689
   https://github.com/ChainSafe/lodestar/pull/10853#discussion_r4758114339
   went with moving below the supersession scan
-- #4757886658 lodekeeper 2026-12-01T17:06:12Z packages/builder/src/services/bidder.ts:84 reply-to=4757810689
+- #4757886658 lodekeeper 2026-12-01T17:06:12Z packages/builder/src/services/bidder.ts:102 reply-to=4757810689
   https://github.com/ChainSafe/lodestar/pull/10853#discussion_r4757886658
   Valid, but the window is very narrow. The old build's payload is retrieved from the 95% deadline onward, so the replacement has to be emitted in roughly the last 600 ms of the slot before and only arrive after the bou...
   @markolazic01 the past-slot return can move below the supersession scan, or simply go. The deadline check after the scan already covers past slots, since `getMsToDeadline` is negative there. The only difference is tha...
-- #4757810689 chatgpt-codex-connector[bot] 2026-12-01T17:00:24Z packages/builder/src/services/bidder.ts:84
+- #4757810689 chatgpt-codex-connector[bot] 2026-12-01T17:00:24Z packages/builder/src/services/bidder.ts:102
   https://github.com/ChainSafe/lodestar/pull/10853#discussion_r4757810689
   **<sub><sub>![P2 Badge](https://img.shields.io/badge/P2-yellow?style=flat)</sub></sub> Abort superseded builds before the past-slot guard**
   When a replacement `payload_attributes` event is emitted before the proposal slot but is delivered after the slot boundary, the `slot <= clock.getCurrentSlot()` return still runs before this cancellation scan. With th...
-- #4757669539 lodekeeper 2026-12-01T16:50:10Z packages/builder/src/services/bidder.ts:89 reply-to=4741706005
+- #4757669539 lodekeeper 2026-12-01T16:50:10Z packages/builder/src/services/bidder.ts:107 reply-to=4741706005
   https://github.com/ChainSafe/lodestar/pull/10853#discussion_r4757669539
   Addressed in 4ae0596 and 37ea826. Late attributes are now skipped at debug level and counted as `deadlinePassed`, after any superseded build has been aborted.
 - #4742319114 lodekeeper 2026-11-30T16:39:09Z packages/builder/src/services/bidder.ts:91 reply-to=4741938700
@@ -49,11 +66,15 @@ Inline review comments
   https://github.com/ChainSafe/lodestar/pull/10853#discussion_r4741938700
   **<sub><sub>![P2 Badge](https://img.shields.io/badge/P2-yellow?style=flat)</sub></sub> Abort superseded work before dropping late attributes**
   When a parent-payload variant changes just after the bid deadline while the previous variant is still in `getPayload` (which may run for the configured retrieval timeout), this early return runs before the supersessio...
-- #4741706005 lodekeeper 2026-11-30T15:53:15Z packages/builder/src/services/bidder.ts:89
+- #4741706005 lodekeeper 2026-11-30T15:53:15Z packages/builder/src/services/bidder.ts:107
   https://github.com/ChainSafe/lodestar/pull/10853#discussion_r4741706005
   Since re-emissions are now expected, a late one is worth handling. The beacon node re-prepares on `ptc_quorum` and on a payload imported with a present PTC verdict. Both can land after the bid deadline (95% by default...
 
 Review bodies
+- #6187830463 nflaig 2026-12-04T11:03:51Z state=COMMENTED
+  https://github.com/ChainSafe/lodestar/pull/10853#pullrequestreview-6187830463
+  🤖 Reviewed `679a937`. The cancellation and payload sanity checks look sound for the upstream single-build path; no standalone correctness blocker found.
+  For our builder, cancellation must preserve retained alternate offers and payloads already promised in signed bids. We will keep our bounded sessions, handoff/release logic and late staged/API updates when integrating...
 - #6136012843 chatgpt-codex-connector[bot] 2026-12-01T17:00:23Z state=COMMENTED
   https://github.com/ChainSafe/lodestar/pull/10853#pullrequestreview-6136012843
   <!-- codex-review-receipt:v1 -->
