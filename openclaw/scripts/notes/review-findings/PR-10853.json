@@ -1,7 +1,7 @@
 {
   "pr": 10853,
   "created": "2026-12-03T00:50:54Z",
-  "updated": "2026-12-05T00:09:29Z",
+  "updated": "2026-12-05T15:13:49Z",
   "findings": [
     {
       "id": "cbad31",
@@ -108,11 +108,11 @@
       "severity": "major",
       "reviewer": "review-bugs",
       "body": "P2, exact2426cc7: pending attributes of superseded same-slot/same-root variants survive. Preference replay reasserts an obsolete selection, aborts the current build and signs/submits the stale variant. Parent confirmed two deterministic failing probes: missing-prefs A/B/A publishes B; pending A/new B awaiting duties/preferences arrival publishes A. Invalidate superseded pending entries on genuine selection events. Evidence memory/reviews/pr-10853-merge-2026-12-05/repro-all.log.",
-      "status": "open",
-      "addressed_commit": null,
-      "note": null,
+      "status": "addressed",
+      "addressed_commit": "3fb01c15d504b06dc5629789f6454101dae8b742",
+      "note": "Pending same-slot/same-root variants are cleared synchronously before dedupe/await. Prior A-B-A and delayed-duties replay probes now pass; exact-head113 existing tests and3 prior regressions pass.",
       "created": "2026-12-05T00:09:29Z",
-      "updated": "2026-12-05T00:09:29Z"
+      "updated": "2026-12-05T15:13:49Z"
     },
     {
       "id": "9d831b",
@@ -121,11 +121,11 @@
       "severity": "major",
       "reviewer": "review-bugs",
       "body": "P2, exact2426cc7: ledger.hasSubmitted returns before supersession. Publish A, start late replacement B, receive A again; B is not aborted and still attempts publication. Parent confirmed a third failing regression probe (two publish calls instead of one). Move supersession ahead of ledger dedupe, excluding the current build ID and retaining A signed payload. Evidence memory/reviews/pr-10853-merge-2026-12-05/repro-all.log.",
-      "status": "open",
-      "addressed_commit": null,
-      "note": null,
+      "status": "addressed",
+      "addressed_commit": "3fb01c15d504b06dc5629789f6454101dae8b742",
+      "note": "Supersession precedes ledger dedupe and excludes current build ID. Prior signed-A/late-B/A probe now passes; retained A and other parent roots unchanged.",
       "created": "2026-12-05T00:09:29Z",
-      "updated": "2026-12-05T00:09:29Z"
+      "updated": "2026-12-05T15:13:49Z"
     }
   ],
   "sync": {
