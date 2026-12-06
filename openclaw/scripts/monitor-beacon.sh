@@ -5,6 +5,13 @@
 CONTAINER="mainnet-consensus-1"
 SINCE="24h"
 
+# Container absent (not just stopped/exited) = the stack was taken down on purpose
+# with `docker compose down` (Nico 2026-12-06). A crash leaves the container in place,
+# so this does not mask real outages. Stay silent instead of alerting "REST unreachable".
+if ! docker inspect "$CONTAINER" >/dev/null 2>&1; then
+  exit 0
+fi
+
 # Grab recent logs, strip ANSI codes
 LOGS=$(docker logs "$CONTAINER" --since "$SINCE" 2>&1 | sed 's/\x1b\[[0-9;]*m//g')
 
