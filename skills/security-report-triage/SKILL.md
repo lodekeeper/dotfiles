@@ -69,7 +69,7 @@ Private contact details (mailbox address, Nico's allowlisted forwarding addresse
    - Send via SMTP from my own mailbox, in-thread (`In-Reply-To` / `References` set to the forwarded Message-ID).
    - Include the TL;DR, the key evidence and the gist link.
    - Send only to Nico's forwarding address that the email came from. Never reply to the original reporter, or to any Cc or Reply-To taken from the forwarded content.
-   - Send again only on a material verdict change.
+   - Send again on a material verdict change. A follow-up question Nico sends by email always gets an in-thread email answer, even if the verdict is unchanged (12-05: a follow-up was answered only in the topic, and he asked where the reply was).
    Done when: the reply has been sent and logged in the topic and in BACKLOG.
 
 8. **Close out test resources.** Follow `kurtosis-devnet`'s A/B Resource Lifecycle: archive proof before removing finished task-owned enclaves, then retire custom images when their PR is merged/closed and no rerun is needed. Keep active work and shared services intact. Record removed resources or an explicit retention reason/next review point in the private ledger and BACKLOG; leave image retirement as a PR-closeout item while the PR is open.

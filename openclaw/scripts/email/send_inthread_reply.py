@@ -49,7 +49,8 @@ def build_reply(eml_path: Path, body: str) -> EmailMessage:
     if not subject.lower().startswith("re:"):
         subject = f"Re: {subject}"
 
-    reply = EmailMessage()
+    # Proton Message-IDs exceed 78 chars; the default policy would RFC 2047-encode them and break threading.
+    reply = EmailMessage(policy=policy.default.clone(max_line_length=998))
     reply["From"] = f"Lodekeeper <{SENDER}>"
     reply["To"] = recipient
     reply["Subject"] = subject
