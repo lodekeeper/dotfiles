@@ -82,6 +82,12 @@ Before resolving an upstream merge conflict, compare the merge base, pre-merge t
 
 Before a requested revert or rollback, read the current task head/diff and latest applicable owner/reviewer requirements. Map the unwanted behavior to exact hunks/commits; preserve still-required changes even when bundled with the rollback target. Inspect unfamiliar or parallel-worker changes before undoing them. Check the resulting tree/diff against those requirements and run narrow affected-behavior checks. Attribute earlier verification to its original tree and name relevant checks not rerun. Recheck PR title, description and test claims against the resulting diff/head. This guidance grants no additional write, push or deployment authority.
 
+## Existing Test Coverage Before Adding Tests
+
+Before adding or porting regression tests, especially a test-only PR, search the relevant existing Lodestar tests/harness and, for protocol behavior, the task-pinned upstream spec tests. Record matching named cases and the invariants/assertions they cover, with relevant fork/preset/runner and harness selection or skips. Distinguish source-level coverage from locally available fixtures and tests actually executed; stale or missing local fixtures do not establish that upstream coverage is absent, and a source case alone is not a passing-test claim.
+
+Name the uncovered path/assertion or distinct implementation-layer regression value before adding another test. Prefer the upstream spec layer for protocol invariants and local tests for implementation-specific behavior when appropriate; overlap can be justified by a named layer-specific purpose. Preserve explicit owner requirements: surface apparent redundancy rather than silently dropping requested work. This check does not require broad suites or authorize fixture generation/installation or task expansion.
+
 ## Spec-Change Evidence
 
 For changes exercised by upstream spec fixtures, record the following in the task's tracker **while generating/installing fixtures and running tests**, before claiming spec compatibility:
