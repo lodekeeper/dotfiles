@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "status": "metadata_checks_passed",
+  "headSha": "5668102535059d7c037a72f79980565d724ef8bd",
+  "declaredSpecifier": "^2.6.3",
+  "lockSpecifier": "^2.6.3",
+  "lockedVersion": "2.6.3",
+  "installedVersion": "2.6.3",
+  "config": "biome.jsonc",
+  "configSha256": "12ec0118505bbf526345d351939cac4ac8beede9be9b82961fb84db76562155d",
+  "headConfigSha256": "12ec0118505bbf526345d351939cac4ac8beede9be9b82961fb84db76562155d",
+  "checks": {
+    "declaredMatchesLock": true,
+    "installedMatchesLock": true,
+    "rootConfigMatchesHead": true
+  },
+  "lintExecuted": false,
+  "scope": "Root metadata/config only; not lint, executable or extended-config verification.",
+  "nextStep": "Run repository lint after the separate dependency-containment check."
+}

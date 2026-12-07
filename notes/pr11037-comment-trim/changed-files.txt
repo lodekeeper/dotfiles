@@ -1,0 +1,9 @@
+bindings/napi/ForkChoice.zig
+bindings/src/fork-choice.d.ts
+src/fork_choice/distinct_votes.zig
+src/fork_choice/fast_confirmation.zig
+src/fork_choice/head.zig
+src/fork_choice/proposer_head.zig
+src/fork_choice/root.zig
+src/fork_choice/store.zig
+src/fork_choice/store_test.zig

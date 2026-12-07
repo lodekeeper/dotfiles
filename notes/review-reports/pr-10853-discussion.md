@@ -1,21 +1,24 @@
 PR discussion coverage for ChainSafe/lodestar#10853
 Fetched counts:
-- Issue comments: 4
+- Issue comments: 6
 - Inline review comments: 11
-- Review bodies: 5
+- Review bodies: 6
 Display limit: latest 20 per surface
 
 Local BACKLOG context (not GitHub discussion)
 Non-authoritative context pointers only. Read referenced entries and surrounding context and verify their source/current head before a verdict; matches are not open findings, and no matches do not establish that other sessions have no findings.
 Scan status: scanned
-- BACKLOG.md:100
-- BACKLOG.md:314
-- BACKLOG.md:315
-- BACKLOG.md:319
-- BACKLOG.md:320
+- BACKLOG.md:207
 
 Issue comments
-- #7409147324 codecov[bot] 2026-12-05T11:23:37Z
+- #7447479442 markolazic01 2026-12-05T23:19:01Z
+  https://github.com/ChainSafe/lodestar/pull/10853#issuecomment-7447479442
+  > merge conflicts now, sorry
+  no worries at all
+- #7447164142 nflaig 2026-12-05T22:55:30Z
+  https://github.com/ChainSafe/lodestar/pull/10853#issuecomment-7447164142
+  merge conflicts now, sorry
+- #7409147324 codecov[bot] 2026-12-05T15:37:23Z
   https://github.com/ChainSafe/lodestar/pull/10853#issuecomment-7409147324
   ## [Codecov](https://app.codecov.io/gh/ChainSafe/lodestar/pull/10853?dropdown=coverage&src=pr&el=h1&utm_medium=referral&utm_source=github&utm_content=comment&utm_campaign=pr+comments&utm_term=ChainSafe) Report
   :white_check_mark: All modified and coverable lines are covered by tests.
@@ -71,6 +74,10 @@ Inline review comments
   Since re-emissions are now expected, a late one is worth handling. The beacon node re-prepares on `ptc_quorum` and on a payload imported with a present PTC verdict. Both can land after the bid deadline (95% by default...
 
 Review bodies
+- #6203848860 lodekeeper 2026-12-05T15:16:05Z state=APPROVED
+  https://github.com/ChainSafe/lodestar/pull/10853#pullrequestreview-6203848860
+  Re-reviewed `3fb01c15d5` after integration with #10798. Both cancellation findings are resolved: stale pending variants are cleared, and supersession runs before submitted-bid deduplication without cancelling the matc...
+  Validation: 113 focused local tests and all three previously failing regression probes pass. No remaining blocking finding. Ready for CI from my side; fork workflows still need maintainer approval.
 - #6187830463 nflaig 2026-12-04T11:03:51Z state=COMMENTED
   https://github.com/ChainSafe/lodestar/pull/10853#pullrequestreview-6187830463
   🤖 Reviewed `679a937`. The cancellation and payload sanity checks look sound for the upstream single-build path; no standalone correctness blocker found.
