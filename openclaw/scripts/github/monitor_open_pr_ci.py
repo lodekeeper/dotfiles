@@ -64,7 +64,9 @@ def get_head_sha(repo: str, number: int) -> str:
 
 
 def get_bad_checks(repo: str, sha: str) -> list[dict]:
-    checks = json.loads(run(f"gh api repos/{repo}/commits/{sha}/check-runs?per_page=100"))["check_runs"]
+    checks = ci_evidence.get_paged(
+        "gh", f"repos/{repo}/commits/{sha}/check-runs", "check_runs", 20
+    )
     out = []
     for c in checks:
         conclusion = c.get("conclusion")

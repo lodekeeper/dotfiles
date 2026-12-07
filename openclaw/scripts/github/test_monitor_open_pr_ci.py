@@ -58,19 +58,140 @@ def collect(runs):
         return monitor.get_gated_workflows(REPO, PR["number"], SHA)
 
 
-def invoke(state=None, *, runs=(), heads=(SHA, SHA), bad_checks=(), api=None):
+def invoke(state=None, *, runs=(), heads=(SHA, SHA), bad_checks=(), api=None,
+           collect_checks=False):
     state = copy.deepcopy(state or {"version": 1, "failures": {}})
     stdout, stderr = io.StringIO(), io.StringIO()
+    check_collection = contextlib.nullcontext() if collect_checks else patch.object(
+        monitor, "get_bad_checks", return_value=copy.deepcopy(list(bad_checks))
+    )
     with patch.object(monitor, "bail_if_github_suspended"), \
             patch.object(monitor, "load_state", return_value=state), \
             patch.object(monitor, "save_state") as save, \
             patch.object(monitor, "get_open_prs", return_value=[PR]), \
             patch.object(monitor, "get_head_sha", side_effect=heads), \
-            patch.object(monitor, "get_bad_checks", return_value=copy.deepcopy(list(bad_checks))), \
+            check_collection, \
             patch.object(monitor.ci_evidence.subprocess, "run", side_effect=api or WorkflowApi(runs)), \
             contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
         result = monitor.main()
     return result, stdout.getvalue(), stderr.getvalue(), save.call_args.args[0]
+
+
+def check_run(check_id=1, conclusion="success", *, name=None):
+    return {"id": check_id, "name": name or f"Check {check_id}", "conclusion": conclusion,
+            "completed_at": "2026-12-07T03:16:00Z", "started_at": "2026-12-07T03:15:00Z",
+            "created_at": "2026-12-07T03:14:00Z",
+            "html_url": f"https://example.test/checks/{check_id}"}
+
+
+class CheckApi(WorkflowApi):
+    def __init__(self, checks=(), *, pages=None, runs=()):
+        super().__init__(runs)
+        self.checks = list(checks)
+        self.pages = pages or {}
+
+    def __call__(self, cmd, **kwargs):
+        if "/check-runs?" not in cmd[-1]:
+            return super().__call__(cmd, **kwargs)
+        self.calls.append(cmd)
+        assert cmd[:4] == ["gh", "api", "--method", "GET"], cmd
+        assert f"repos/{REPO}/commits/{SHA}/check-runs?" in cmd[-1], cmd
+        assert kwargs["timeout"] == 20, kwargs
+        page = int(cmd[-1].rsplit("page=", 1)[1])
+        size = monitor.ci_evidence.PER_PAGE
+        payload = self.pages.get(page, {
+            "total_count": len(self.checks),
+            "check_runs": self.checks[(page - 1) * size: page * size],
+        })
+        if isinstance(payload, Exception):
+            raise payload
+        if isinstance(payload, subprocess.CompletedProcess):
+            return payload
+        return subprocess.CompletedProcess(cmd, 0, json.dumps(payload), "")
+
+
+class CheckPaginationTests(unittest.TestCase):
+    def test_bad_check_mapping_and_timestamp_fallbacks_unchanged(self):
+        checks = [check_run(i, result) for i, result in enumerate(
+            ("failure", "cancelled", "timed_out", "action_required", "success", None), 1)]
+        checks[1]["completed_at"] = None
+        checks[2]["completed_at"] = checks[2]["started_at"] = None
+        with patch.object(monitor.ci_evidence.subprocess, "run", side_effect=CheckApi(checks)):
+            result = monitor.get_bad_checks(REPO, SHA)
+        self.assertEqual(len(result), 4)
+        self.assertEqual(result[0], {"name": "Check 1", "conclusion": "failure",
+                                    "updatedAt": checks[0]["completed_at"],
+                                    "url": checks[0]["html_url"]})
+        self.assertEqual(result[1]["updatedAt"], checks[1]["started_at"])
+        self.assertEqual(result[2]["updatedAt"], checks[2]["created_at"])
+
+    def test_second_page_failure_alerts_once(self):
+        checks = [check_run(i) for i in range(1, 101)] + [check_run(101, "failure")]
+        api = CheckApi(checks)
+        _, output, error, state = invoke(api=api, collect_checks=True)
+        self.assertEqual(error, "")
+        self.assertIn("Check 101 -> failure", output)
+        self.assertEqual(len(state["failures"]), 1)
+        self.assertEqual(sum("/check-runs?" in cmd[-1] for cmd in api.calls), 2)
+        self.assertEqual(invoke(state, api=CheckApi(checks), collect_checks=True)[1].strip(), "NO_REPLY")
+
+    def prior_state(self):
+        prior = {"name": "Prior failure", "conclusion": "failure",
+                 "updatedAt": "2026-12-07T03:16:00Z", "url": "https://example.test/prior"}
+        return invoke(bad_checks=[prior])[3]
+
+    def test_complete_clean_collection_resolves_prior_failure(self):
+        _, output, error, state = invoke(self.prior_state(), api=CheckApi(), collect_checks=True)
+        self.assertEqual(output.strip(), "NO_REPLY")
+        self.assertEqual(error, "")
+        self.assertEqual(state["failures"], {})
+
+    def test_incomplete_second_page_neither_alerts_nor_clears_state(self):
+        state = self.prior_state()
+        checks = [check_run(i, "failure") for i in range(1, 102)]
+        for payload in ({"total_count": 101, "check_runs": []},
+                        {"total_count": -1, "check_runs": [checks[-1]]},
+                        {"total_count": 101, "check_runs": [None]},
+                        {"total_count": 101},
+                        {"total_count": 101, "check_runs": {}}):
+            with self.subTest(payload=payload):
+                _, output, error, new_state = invoke(
+                    state, api=CheckApi(checks, pages={2: payload}), collect_checks=True)
+                self.assertEqual(output.strip(), "NO_REPLY")
+                self.assertIn("Incomplete CI collection", error)
+                self.assertEqual(new_state["failures"], state["failures"])
+
+    def test_second_page_transport_errors_neither_alert_nor_clear_state(self):
+        state = self.prior_state()
+        checks = [check_run(i, "failure") for i in range(1, 102)]
+        for error_response in (subprocess.CompletedProcess([], 1, "", "offline error"),
+                               subprocess.CompletedProcess([], 0, "not JSON", ""),
+                               subprocess.TimeoutExpired("gh", 20), OSError("offline")):
+            with self.subTest(error_response=error_response):
+                _, output, error, new_state = invoke(
+                    state, api=CheckApi(checks, pages={2: error_response}), collect_checks=True)
+                self.assertEqual(output.strip(), "NO_REPLY")
+                self.assertIn("Incomplete CI collection", error)
+                self.assertEqual(new_state["failures"], state["failures"])
+
+    def test_pagination_cap_neither_alerts_nor_clears_state(self):
+        state = self.prior_state()
+        with patch.object(monitor.ci_evidence, "MAX_PAGES", 1), \
+                patch.object(monitor.ci_evidence, "PER_PAGE", 1):
+            _, output, error, new_state = invoke(
+                state, api=CheckApi([check_run(1, "failure"), check_run(2)]), collect_checks=True)
+        self.assertEqual(output.strip(), "NO_REPLY")
+        self.assertIn("exceeded", error)
+        self.assertEqual(new_state["failures"], state["failures"])
+
+    def test_moving_head_neither_alerts_nor_clears_state(self):
+        state = self.prior_state()
+        _, output, error, new_state = invoke(
+            state, api=CheckApi([check_run(1, "failure")]),
+            heads=(SHA, OTHER_SHA), collect_checks=True)
+        self.assertEqual(output.strip(), "NO_REPLY")
+        self.assertIn("head moved", error)
+        self.assertEqual(new_state["failures"], state["failures"])
 
 
 class WorkflowGateTests(unittest.TestCase):

@@ -1,10 +1,28 @@
 # Autonomy Gaps — Daily Audit
 
 > "What would I need to do this autonomously?"
-> Updated: 2026-12-06 (225th pass)
+> Updated: 2026-12-07 (226th pass)
 
 ---
 
+## Daily Audit Snapshot — 2026-12-07 (self-improvement-audit-daily, 03:16 UTC cycle)
+
+### PR review
+- **Status:** Exact-head behavior/CI evidence, cross-session finding reconciliation and post-publication bot-review follow-through remain task-specific requirements. Saved overnight follow-up records a maintainer-requested redesign and a new workflow-approval gate; an earlier head's green checks do not clear the new head. This audit did not re-probe the PR or renew a review verdict. Next actual review: inspect current owner requirements and all findings, verify materially distinct paths on the resulting head, and record a verified outcome or explicit owner blocker. Bot-review collection is not supplied by the CI-monitor improvement below.
+
+### CI fix
+- **Status:** Implemented bounded check-run pagination in scripts/github/monitor_open_pr_ci.py using the existing shared collector. Previously it read only the first 100 checks. Offline replay with 100 successful checks followed by one failure returns NO_REPLY on the saved original and an alert on the fix. Collection errors, malformed/incomplete later pages, timeouts and the five-page cap leave recent prior per-PR alert state intact without emitting partial new alerts; existing unchecked TTL remains unchanged. Seven added tests plus 51 existing tests pass. Next authorized fix: preserve access reason/raw-job evidence, check duplicate work, reproduce the trigger on baseline/fix and verify required current-head outcomes. Upstream approvals/reruns remain maintainer-owned; rerun supersession, the 100-open-PR search cap and bot-review collection remain limitations. No live monitor, detector/tracker or production alert-state mutation, CI rerun or GitHub write.
+
+### Spec implementation
+- **Status:** Fresh read-only source-cache check passes at clean 36888ee87 with tests-history age 10/14 days; generatedFixturesVerified=false. This neither compares current upstream nor verifies installed/generated fixtures. Existing coverage-first planning guidance remains in the implementation handoff. Next actual implementation: identify the uncovered path or distinct layer-specific value, pin task revisions, retain generation/download provenance and installed-fixture mapping, and record executed cases and relevant paths. No source refresh, fixture generation or Lodestar tests.
+
+### Devnet debugging
+- **Status:** Saved 12-07 02:18 monitor evidence reports all 19 Lodestar at sampled canonical head across two finalizing networks; no network re-probe here. That run records an omitted Dora endpoint in discovery and an explicitly sourced public-origin fallback, not proof endpoint discovery is complete. Next investigation: discover current endpoints/labels and retain provenance for verified fallbacks, actual query-execution evidence, independently expected log streams and matched CL/EL timing with clock/timer uncertainty before attribution or empty-search conclusions. Fleet-delivery repair remains owner-gated; no historical incident resumed or new incident inferred.
+
+### Audit workflow
+- **Status:** Implemented independently design/code-reviewed check-run pagination in the existing monitor entry point. All 58 focused offline tests, AST syntax and GitHub guard coverage pass; the original-versus-fixed offline replay demonstrates the omitted-check case. This is a bounded alert-collection improvement, not CI readiness, required-job coverage, supersession reconciliation or scheduled-delivery proof. Review: notes/autonomy-audit-2026-12-07-review.md; private baselines, patch, reviews and verification: memory/autonomy-audit/2026-12-07/. No automation/skill, install/credential, Gateway/config/scheduler/restart change, product patch/test, production-state mutation, CI action, fleet operation, commit/push or external post. Existing owner gates and historical missed-run gaps remain unchanged.
+
+---
 ## Daily Audit Snapshot — 2026-12-06 (self-improvement-audit-daily, 03:16 UTC cycle)
 
 ### PR review
