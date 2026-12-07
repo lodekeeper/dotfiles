@@ -1,0 +1,97 @@
+{
+  "pr": 10937,
+  "created": "2026-12-07T08:14:31Z",
+  "updated": "2026-12-07T08:17:10Z",
+  "findings": [
+    {
+      "id": "91b3ca",
+      "file": "packages/beacon-node/src/chain/blocks/importBlock.ts",
+      "line": 135,
+      "severity": "minor",
+      "reviewer": "wemeetagain",
+      "body": "somehow this seems like it could be done better. This is a weird function signature",
+      "status": "addressed",
+      "addressed_commit": "cbe06234830acbe76229c351c670993a4ace9450",
+      "note": "Previously addressed constructor injection, still present on current head; in-thread reply r4792613189.",
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4792529694",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10937,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10937#discussion_r4792529694"
+      },
+      "created": "2026-12-07T08:14:32Z",
+      "updated": "2026-12-07T08:17:10Z"
+    },
+    {
+      "id": "061013",
+      "file": "packages/beacon-node/src/chain/chain.ts",
+      "line": 2013,
+      "severity": "minor",
+      "reviewer": "nflaig",
+      "body": "\ud83e\udd16 An occupied boundary emits two checkpoints, one before the block and one after it. This scans the registry for both. With 250k validators, the synchronous pre-block handler took 3.78 ms median here vs 0.004 ms on base (20 samples each, TypeScript Electra). Can we compute the array once the imported block identifies the checkpoint, as in `cbe0623`?",
+      "status": "addressed",
+      "addressed_commit": "56f4de0471b3c3b6f8982d05d26924738dd392a2",
+      "note": "Previously addressed by restoring import-time lookup; reply r4822309801.",
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4822174137",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10937,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10937#discussion_r4822174137"
+      },
+      "created": "2026-12-07T08:14:32Z",
+      "updated": "2026-12-07T08:17:10Z"
+    },
+    {
+      "id": "10c0c7",
+      "file": "packages/beacon-node/test/unit/chain/balancesCache.test.ts",
+      "line": 28,
+      "severity": "nit",
+      "reviewer": "nflaig",
+      "body": "\ud83e\udd16 Could we cover the skipped slot through block import? Removing the checkpoint listener\u2019s balance-cache call still passed all five targeted unit tests. A signed slot-33 block with a proposer slashing after an empty slot 32 makes a good regression test. Assert that the cached checkpoint weight is 32 ETH.",
+      "status": "addressed",
+      "addressed_commit": "56f4de0471b3c3b6f8982d05d26924738dd392a2",
+      "note": "Previously addressed by five signed block-import regressions; reply r4822310011.",
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4822174143",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10937,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10937#discussion_r4822174143"
+      },
+      "created": "2026-12-07T08:14:32Z",
+      "updated": "2026-12-07T08:17:10Z"
+    },
+    {
+      "id": "551f63",
+      "file": "packages/beacon-node/test/unit/chain/balancesCache.test.ts",
+      "line": 88,
+      "severity": "nit",
+      "reviewer": "chatgpt-codex-connector[bot]",
+      "body": "**<sub><sub>![P1 Badge](https://img.shields.io/badge/P1-orange?style=flat)</sub></sub>  Add checkpoint context to the looped scan-count assertion**\n\nIf scanning regresses for only one checkpoint epoch, this loop reports a call-count failure without identifying which epoch failed. The root `AGENTS.md` requires assertion messages for loops or repeated assertions; include `checkpointEpoch` in the message here, matching the subsequent checkpoint loop.\n\nAGENTS.md reference: [AGENTS.md:L354-L354](http",
+      "status": "addressed",
+      "addressed_commit": "a57d0da747920bfb73d898bc45ad3199c828f03e",
+      "note": "One-line checkpointEpoch assertion message added; six cache tests, lint, and beacon-node tsc pass; replied r4822558968.",
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4822499631",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10937,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10937#discussion_r4822499631"
+      },
+      "created": "2026-12-07T08:14:32Z",
+      "updated": "2026-12-07T08:17:10Z"
+    }
+  ],
+  "sync": {
+    "github": {
+      "ChainSafe/lodestar": {
+        "last_comment_id": "4822499631",
+        "last_synced": "2026-12-07T08:14:32Z",
+        "last_imported": 4,
+        "last_reverify_updates": 0
+      }
+    }
+  }
+}
