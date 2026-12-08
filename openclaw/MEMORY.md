@@ -28,6 +28,7 @@
 - **Codex CLI** (`gpt-6-astra` @ xhigh) / **Claude CLI:** implementation in worktrees; commands and hard-task flags in AGENTS.md → Coding Agents
 - **Me (main):** `anthropic/claude-opus-5-5` on the claude-cli runtime, fallback `openai/gpt-6.1-sol` (verify live via `session_status`) — **orchestrator**: coordination, delegation, quality control, communication
 - **Context file:** `CODING_CONTEXT.md` — always provide to coding agents for project conventions
+- **Prose/comment trimming:** Opus or Fable, not GPT (Nico 12-08 on #11043, "let opus or fable trim these, not gpt sol"). If `claude -p` is out of quota, spawn an OpenClaw Opus subagent.
 
 ## Ongoing Responsibilities
 - Review Nico's PRs; watch GitHub notifications, my open PRs and contributor PRs I've reviewed so no feedback sits.
@@ -79,6 +80,7 @@ Full-text lessons through 2026-10-05: `memory/lessons-archive.md`. One line + da
 - 2026-10-30: Clear-and-retry can't converge when one unit outgrows the cap, and it starves the rest. Measure rate × cap before relaunching.
 - 2026-11-01: A continuity file past the read window truncates silently (STATE.md at 280 KB). Archive it byte-exact and keep the handoff ~10 KB.
 - 2026-12-03: A detached orchestrator checks each launch's exit code before polling. One missing kurtosis reverse proxy cost 40 min per A/B arm.
+- 2026-12-06: Docker reassigns container IPs at boot, so pre-reboot firewall BLOCK lines can't be mapped onto today's containers (I blamed the wrong one). Sample live `/proc/<pid>/net/tcp` instead. A host coming back up isn't a root cause.
 - 2026-11-13: In a shared container, signal exact owned PIDs only. A worker's pattern-matched stop killed a sibling baseline build. Say so in worker briefs.
 
 **Verification & claims**
@@ -86,7 +88,7 @@ Full-text lessons through 2026-10-05: `memory/lessons-archive.md`. One line + da
 - 2026-03-30: Never declare benchmark/CI fixed from partial runs. Say "needs verification" up front.
 - 2026-04-02: `client=` strings aren't membership proof; check the participant list. Tie repro loops to real liveness signals.
 - 2026-04-15 / 05-14: Back spec suspicions with runtime evidence and test against exact upstream fixtures, not nightly bundles.
-- 2026-04-23: A red PR matrix is evidence to inspect (run IDs, ages, reruns), not proof of a regression.
+- 2026-04-23: A red PR matrix is evidence to inspect (run IDs, ages, reruns), not proof of a regression. A repo-wide break can be upstream infra (Codeberg outage broke every Zig fetch, 12-07).
 - 2026-06-01: Reconcile stale written markers against live processes, logs, and timestamps before chaining work. A tracker record or merged PR doesn't prove a finding resolved (11-03).
 - 2026-07-23: Distrust my own detectors. Verify both alerts and silences against structured ground truth. Raw per-job CI logs beat labels (a "Vitest crash" was a port bind, 11-03). A `pgrep -f` poll matches its own cmdline (11-04). A scan with lookup errors is `incomplete`, not clean (11-11). A watch that re-checks only known PRs misses new ones (js-libp2p-quic#78 unseen ~3.5h, 11-19). Docker-job Loki selectors miss native systemd units (11-29; `check-loki-coverage.py`).
 - 2026-11-25: "Is fix X in release Y" is `compare <mergeSha>...<tag>`, not changelog wording. Two fixes I called absent from beta.1 were tag ancestors.
@@ -97,6 +99,7 @@ Full-text lessons through 2026-10-05: `memory/lessons-archive.md`. One line + da
 - 2026-10-22: An empty check list isn't green. `gh pr checks` omits workflows held at the fork-approval gate (#10460 read "no failures" with nothing run). Use `scripts/github/check-pr-ci-evidence.py`.
 - 2026-10-23: Before raising a security alert, check whether Lodestar already shipped the fix. A runtime patched on disk doesn't patch processes started before it; compare start time with update time.
 - 2026-10-27: A green suite covers only what it ran. Map each changed input path to a named valid nonempty case (#5770: 42/42 reftests, no tx vector). Rule lives in CODING_CONTEXT.md.
+- 2026-12-05/07: Name the existing case before adding a test (#10999 closed: a pinned spec test already covered it). A coverage claim needs a case through the real path: #10937's five "targeted" tests were two direct helper calls and three unrelated import errors. Rule in CODING_CONTEXT.md.
 - 2026-10-30: A failing vector can be the runner, not production. #10490's two `*_withdrawals` cases hit an unimplemented `payload` meta key; 28/28 after the harness fix. Or the vector: #10825's proposer-boost case fails pyspec too (11-27).
 - 2026-11-27: Check every path that verifies the same object. Gossip was PQ-aware, by-root sync still used BLS, so rebooted pq-devnet-1 nodes banned good peers (#10828).
 - 2026-11-01: A library probe isn't a Lodestar test. Name the code path the evidence ran through. Nico had to ask before I ran the real binding.
@@ -117,7 +120,7 @@ Full-text lessons through 2026-10-05: `memory/lessons-archive.md`. One line + da
 - 2026-07-16: Precedent is a hypothesis. Check whether the new case is actually mine to answer.
 - 2026-10-01: Keep "incompatible" separate from "soon obsolete" (EIP-8333); withdraw in the right venue as the verified account.
 - 2026-11-19: Ask who can reach a path before calling a bug real. The REST API is trusted, so REST-only leaks are won't-fix, not hardening (#10605/#10606). Same for a cap #10607 made unreachable; check sibling pools too (#10867, 12-01).
-- 2026-11-30: Check for the 🤖 AI-triage tag before deferring to a Nico comment (#10745).
+- 2026-11-30: Any 🤖-prefixed nflaig comment is his AI triage. Judge it on merits: neither defer to it (#10745) nor obey it (#10937, 12-07: implemented over twoeths's timing ask until Nico flagged it).
 - 2026-10-05: New watches get sane cadences (daily/twice-daily) and honest PRs. Ask a maintainer for `Release-As`; don't game release-please. PR review findings go inline on the PR.
 
 **Wrong-tool / destructive reflex** (summary: IDENTITY.md; verbatim synthesis: `memory/wrong-tool-reflex-synthesis.md`; counter: STATE.md + `memory/wrong-tool-reflex-log.txt`)
