@@ -37,6 +37,7 @@ Pick reviewers based on PR type:
 | **Networking / API / p2p changes** | + `review-security` |
 | **External contributor** | + `review-defender` |
 | **Style-heavy / refactor** | + `review-linter` |
+| **Diff adds or rewrites comments** (any added `//`, `///`, `//!` or `/** */` line) | + `review-linter` |
 
 Cost is not a concern — use all relevant reviewers.
 
@@ -181,6 +182,14 @@ This avoids losing findings when sub-agent message transport is flaky.
 
 > ⛔ **MANDATORY: Post findings as INLINE review comments on the diff.**
 > Never post a single large summary comment with all findings. This has been explicitly flagged multiple times.
+
+### 5.0 Comment-slop pass (mandatory, parent does it)
+
+Nico (#11043, 12-08) wants reviews to keep catching comment slop. Before posting, read every comment line the PR adds yourself, whatever reviewers ran, and judge it against `AGENTS.md#comments`:
+- Default is zero. A kept comment is 1-2 lines and carries only what the code can't: a precondition, a non-obvious protocol rule, a module's invariant or design reason, a correctness-critical ordering, or a regression guard. Prefer the why plus an issue/PR or consensus-specs link.
+- Flag, with an empty `suggestion` block to delete or a shorter rewrite: comments that restate the code or the name, change narration, worked examples, ASCII tables, walkthroughs, the same template doc block on every function, and claims that don't match the code (wrong fork, stale behavior).
+- A wrong comment is a bug finding, not a style nit.
+Post each one inline like any other finding.
 
 ### 5.1 Output hygiene (Nico requirement)
 

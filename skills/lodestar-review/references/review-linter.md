@@ -12,7 +12,7 @@ Compare the PR changes against Lodestar's established conventions:
 - **No `any`:** Explicit types everywhere, no TypeScript `any`
 - **No default exports:** Named exports only
 - **Private fields:** No underscore prefix (`private dirty`, not `private _dirty`)
-- **Comments:** Default is zero comments in new code (repo `AGENTS.md`) — flag comments that restate the code or narrate the change (that belongs in the commit message); `//` for implementation, `/** */` JSDoc for public APIs
+- **Comments:** Default is zero comments in new code (repo `AGENTS.md#comments`). A kept comment is 1-2 lines and says what the code can't: precondition, non-obvious protocol rule, module invariant/design reason, correctness-critical ordering, regression guard, ideally with an issue/PR or consensus-specs link. `//` for implementation, `/** */` JSDoc for public APIs.
 - **Error handling:** `LodestarError` with typed error codes, not generic `new Error()`
 - **Logging:** Structured fields: `this.logger.debug("msg", {slot, root})` — never string concatenation
 - **Metrics:** Prometheus naming conventions, unit suffixes on metric names (not variable names)
@@ -22,7 +22,8 @@ Compare the PR changes against Lodestar's established conventions:
 - Naming convention deviations from the patterns above
 - Inconsistent error handling patterns vs surrounding code
 - Logging style mismatches (string concat vs structured)
-- Comment style inconsistencies
+- Comment slop (check every added comment line): restating the code or a name, narrating the change, worked examples, ASCII tables, walkthroughs, the same template doc block on every function, comments longer than the code they explain. Suggest deletion (empty suggestion block) or a 1-2 line rewrite.
+- Comments that contradict the code (wrong fork, stale behavior): report these as correctness findings
 - Type annotation gaps or `any` usage
 - Conventions linters can't catch (semantic naming, pattern consistency)
 
