@@ -1,7 +1,7 @@
 {
   "pr": 10937,
   "created": "2026-12-07T08:14:31Z",
-  "updated": "2026-12-07T08:17:10Z",
+  "updated": "2026-12-08T02:46:05Z",
   "findings": [
     {
       "id": "91b3ca",
@@ -87,9 +87,9 @@
   "sync": {
     "github": {
       "ChainSafe/lodestar": {
-        "last_comment_id": "4822499631",
-        "last_synced": "2026-12-07T08:14:32Z",
-        "last_imported": 4,
+        "last_comment_id": "4822558968",
+        "last_synced": "2026-12-08T02:46:05Z",
+        "last_imported": 0,
         "last_reverify_updates": 0
       }
     }

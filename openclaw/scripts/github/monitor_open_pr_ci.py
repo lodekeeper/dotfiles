@@ -2,10 +2,12 @@
 """Alert on bad check runs and workflow approval gates, not CI readiness."""
 import importlib.util
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlencode
 
 STATE_PATH = Path('/home/openclaw/gh-pr-ci-state.json')
 # Entries for PRs not checked this run (closed, API error, search miss) are kept this long.
@@ -54,8 +56,62 @@ def now_iso() -> str:
 
 
 def get_open_prs() -> list[dict]:
-    data = run("gh search prs --author lodekeeper --state open --json number,title,url,repository,updatedAt --limit 100")
-    return json.loads(data)
+    # Collect the whole bounded search before checking any head or changing state.
+    query = urlencode({"q": "is:pr is:open author:lodekeeper", "sort": "created",
+                       "order": "asc", "per_page": ci_evidence.PER_PAGE})
+    prs = []
+    seen = set()
+    expected_total = None
+    for page in range(1, ci_evidence.MAX_PAGES + 1):
+        payload = ci_evidence.get_json("gh", f"search/issues?{query}&page={page}", 20)
+        total = payload.get("total_count")
+        if payload.get("incomplete_results") is not False:
+            raise ci_evidence.CollectionError("Open PR search incomplete_results is not false")
+        if type(total) is not int or total < 0:
+            raise ci_evidence.CollectionError("Open PR search returned an invalid total_count")
+        if expected_total is not None and total != expected_total:
+            raise ci_evidence.CollectionError("Open PR search total_count changed during collection")
+        expected_total = total
+        if total > ci_evidence.PER_PAGE * ci_evidence.MAX_PAGES:
+            raise ci_evidence.CollectionError("Open PR search exceeds pagination cap; evidence incomplete")
+        batch = payload.get("items")
+        if not isinstance(batch, list) or len(batch) > ci_evidence.PER_PAGE:
+            raise ci_evidence.CollectionError("Open PR search returned an invalid items page")
+        for item in batch:
+            if not isinstance(item, dict):
+                raise ci_evidence.CollectionError("Open PR search returned a non-object record")
+            repo_url = item.get("repository_url")
+            match = re.fullmatch(
+                r"https://api\.github\.com/repos/([A-Za-z0-9_-]+)/([A-Za-z0-9_.-]+)",
+                repo_url if isinstance(repo_url, str) else "",
+            )
+            number = item.get("number")
+            if not match or match[2] in {".", ".."} or type(number) is not int or number <= 0:
+                raise ci_evidence.CollectionError("Open PR search returned an invalid repository/number")
+            repo = f"{match[1]}/{match[2]}"
+            url = f"https://github.com/{repo}/pull/{number}"
+            pull = item.get("pull_request")
+            user = item.get("user")
+            if (not isinstance(pull, dict)
+                    or pull.get("url") != f"https://api.github.com/repos/{repo}/pulls/{number}"
+                    or item.get("html_url") != url or not isinstance(item.get("title"), str)
+                    or item.get("state") != "open" or not isinstance(user, dict)
+                    or not isinstance(user.get("login"), str)
+                    or user["login"].casefold() != "lodekeeper"):
+                raise ci_evidence.CollectionError("Open PR search returned an invalid or out-of-scope PR")
+            identity = (repo.casefold(), number)
+            if identity in seen:
+                raise ci_evidence.CollectionError("Open PR search repeated a PR; evidence changed or malformed")
+            seen.add(identity)
+            prs.append({"repository": {"nameWithOwner": repo}, "number": number,
+                        "title": item["title"], "url": url, "updatedAt": item.get("updated_at")})
+        if len(prs) > total:
+            raise ci_evidence.CollectionError("Open PR search returned more PRs than total_count")
+        if len(prs) == total:
+            return prs
+        if len(batch) < ci_evidence.PER_PAGE:
+            raise ci_evidence.CollectionError("Open PR search ended before total_count; evidence incomplete")
+    raise ci_evidence.CollectionError("Open PR search exceeded pagination cap; evidence incomplete")
 
 
 def get_head_sha(repo: str, number: int) -> str:
@@ -125,7 +181,11 @@ def main() -> int:
     checked_prs = set()
     alerts = []
 
-    prs = get_open_prs()
+    try:
+        prs = get_open_prs()
+    except ci_evidence.CollectionError as exc:
+        print(f"Incomplete open PR collection: {exc}", file=sys.stderr)
+        return 1
     for pr in prs:
         repo = pr["repository"]["nameWithOwner"]
         number = int(pr["number"])

@@ -9,6 +9,7 @@ from pathlib import Path
 import subprocess
 import unittest
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 
 _spec = importlib.util.spec_from_file_location(
@@ -22,6 +23,175 @@ OTHER_SHA = "b" * 40
 REPO = "ChainSafe/lodestar"
 PR = {"repository": {"nameWithOwner": REPO}, "number": 10875,
       "title": "Column dedup", "url": "https://example.test/pull/10875"}
+
+
+def search_pr(number=1, repo=REPO):
+    return {"repository_url": f"https://api.github.com/repos/{repo}", "number": number,
+            "title": f"PR {number}", "html_url": f"https://github.com/{repo}/pull/{number}",
+            "pull_request": {"url": f"https://api.github.com/repos/{repo}/pulls/{number}"},
+            "state": "open", "user": {"login": "lodekeeper"},
+            "updated_at": "2026-12-08T03:16:00Z"}
+
+
+class SearchApi:
+    def __init__(self, prs=(), *, pages=None):
+        self.prs = list(prs)
+        self.pages = pages or {}
+        self.calls = []
+
+    def __call__(self, cmd, **kwargs):
+        self.calls.append(cmd)
+        assert cmd[:4] == ["gh", "api", "--method", "GET"], cmd
+        endpoint = urlsplit(cmd[-1])
+        assert endpoint.path == "search/issues", endpoint
+        query = parse_qs(endpoint.query)
+        assert query["q"] == ["is:pr is:open author:lodekeeper"], query
+        assert query["sort"] == ["created"] and query["order"] == ["asc"], query
+        assert kwargs["timeout"] == 20, kwargs
+        size = monitor.ci_evidence.PER_PAGE
+        assert query["per_page"] == [str(size)], query
+        page = int(query["page"][0])
+        payload = self.pages.get(page, {
+            "total_count": len(self.prs), "incomplete_results": False,
+            "items": self.prs[(page - 1) * size:page * size],
+        })
+        if isinstance(payload, Exception):
+            raise payload
+        if isinstance(payload, subprocess.CompletedProcess):
+            return payload
+        return subprocess.CompletedProcess(cmd, 0, json.dumps(payload), "")
+
+
+def invoke_search(api, state=None, *, bad_checks=None):
+    state = copy.deepcopy(state or {"version": 1, "failures": {}})
+    before = copy.deepcopy(state)
+    stdout, stderr = io.StringIO(), io.StringIO()
+    with patch.object(monitor, "bail_if_github_suspended"), \
+            patch.object(monitor, "load_state", return_value=state), \
+            patch.object(monitor, "save_state") as save, \
+            patch.object(monitor, "get_head_sha", return_value=SHA) as head, \
+            patch.object(monitor, "get_bad_checks", side_effect=bad_checks or (lambda *args: [])), \
+            patch.object(monitor, "get_gated_workflows", return_value=[]), \
+            patch.object(monitor.ci_evidence.subprocess, "run", side_effect=api), \
+            contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+        result = monitor.main()
+    return result, stdout.getvalue(), stderr.getvalue(), save, head, state, before
+
+
+class OpenPrPaginationTests(unittest.TestCase):
+    def assert_incomplete(self, api):
+        # This expired entry would be removed by the normal unchecked TTL pass.
+        state = {"version": 1, "failures": {f"{REPO}#1|old": {
+            "lastSeenAt": "2000-01-01T00:00:00Z"}}, "updatedAt": "unchanged"}
+        result, out, err, save, head, actual, before = invoke_search(api, state)
+        self.assertEqual(result, 1)
+        self.assertEqual(out, "")
+        self.assertIn("Incomplete open PR collection:", err)
+        save.assert_not_called()
+        head.assert_not_called()
+        self.assertEqual(actual, before)
+
+    def test_normalizes_multiple_repositories_and_empty_search(self):
+        prs = [search_pr(1), search_pr(1, "lodekeeper/project.test-name")]
+        prs[1]["user"]["login"] = "Lodekeeper"
+        api = SearchApi(prs)
+        with patch.object(monitor.ci_evidence.subprocess, "run", side_effect=api):
+            actual = monitor.get_open_prs()
+        self.assertEqual([pr["repository"]["nameWithOwner"] for pr in actual],
+                         [REPO, "lodekeeper/project.test-name"])
+        self.assertEqual(actual[0], {"repository": {"nameWithOwner": REPO}, "number": 1,
+                                    "title": "PR 1", "url": f"https://github.com/{REPO}/pull/1",
+                                    "updatedAt": "2026-12-08T03:16:00Z"})
+        result, out, err, save, head, _, _ = invoke_search(SearchApi())
+        self.assertEqual((result, out, err), (0, "NO_REPLY\n", ""))
+        save.assert_called_once()
+        head.assert_not_called()
+
+    def test_pr_101_failure_alerts_once(self):
+        api = SearchApi([search_pr(i) for i in range(1, 102)])
+        calls = [0]
+
+        def checks(*args):
+            calls[0] += 1
+            return [{"name": "Tests", "conclusion": "failure", "updatedAt": "now",
+                     "url": "https://example.test/failure"}] if calls[0] % 101 == 0 else []
+
+        result, out, err, save, head_mock, _, _ = invoke_search(api, bad_checks=checks)
+        self.assertEqual((result, err), (0, ""))
+        self.assertIn(f"{REPO}#101", out)
+        self.assertIn("1 new/changed", out)
+        self.assertEqual(len(api.calls), 2)
+        self.assertEqual(head_mock.call_count, 202)
+        known = save.call_args.args[0]
+        result, out, err, _, _, _, _ = invoke_search(api, known, bad_checks=checks)
+        self.assertEqual((result, out, err), (0, "NO_REPLY\n", ""))
+
+    def test_exact_page_and_exact_cap_succeed(self):
+        for count in (100, 500):
+            with self.subTest(count=count):
+                api = SearchApi([search_pr(i) for i in range(1, count + 1)])
+                with patch.object(monitor.ci_evidence.subprocess, "run", side_effect=api):
+                    self.assertEqual(len(monitor.get_open_prs()), count)
+                self.assertEqual(len(api.calls), count // 100)
+
+    def test_above_cap_fails_without_state_mutation(self):
+        self.assert_incomplete(SearchApi(pages={1: {
+            "total_count": 501, "incomplete_results": False, "items": []}}))
+
+    def test_invalid_completeness_and_totals_fail_without_state_mutation(self):
+        for flag in (True, None, 0, "false"):
+            with self.subTest(flag=flag):
+                self.assert_incomplete(SearchApi(pages={1: {
+                    "total_count": 0, "incomplete_results": flag, "items": []}}))
+        self.assert_incomplete(SearchApi(pages={1: {"total_count": 0, "items": []}}))
+        for total in (None, True, -1, "1", 1.0):
+            with self.subTest(total=total):
+                self.assert_incomplete(SearchApi(pages={1: {
+                    "total_count": total, "incomplete_results": False, "items": []}}))
+
+    def test_malformed_and_wrong_scope_records_fail_without_state_mutation(self):
+        changes = [
+            {"repository_url": "https://api.github.com/repos/owner/repo;echo-danger"},
+            {"repository_url": "https://api.github.com/repos/owner/.."},
+            {"repository_url": "https://other.test/repos/owner/repo"},
+            {"repository_url": "https://api.github.com/repos/owner/repo?x=1"},
+            {"number": True}, {"number": 0}, {"number": "1"},
+            {"pull_request": None}, {"pull_request": {}},
+            {"html_url": "https://other.test/pull/1"}, {"title": None},
+            {"state": "closed"}, {"user": None}, {"user": {"login": "someone-else"}},
+        ]
+        for change in changes:
+            with self.subTest(change=change):
+                pr = search_pr()
+                pr.update(change)
+                self.assert_incomplete(SearchApi([pr]))
+        self.assert_incomplete(SearchApi([None]))
+
+    def test_page_shape_and_count_mismatches_fail_without_state_mutation(self):
+        for items, total in ((None, 0), ({}, 0), ([search_pr()], 0), ([], 1),
+                             ([search_pr(i) for i in range(101)], 101)):
+            with self.subTest(total=total, items_type=type(items)):
+                self.assert_incomplete(SearchApi(pages={1: {
+                    "total_count": total, "incomplete_results": False, "items": items}}))
+
+    def test_changed_total_truncation_or_duplicate_on_later_page_fail(self):
+        prs = [search_pr(i) for i in range(1, 102)]
+        for total, items in ((102, [prs[-1]]), (101, []), (101, [prs[0]]),
+                             (101, [search_pr(1, "chainsafe/LODESTAR")])):
+            with self.subTest(total=total, items=items):
+                self.assert_incomplete(SearchApi(prs, pages={2: {
+                    "total_count": total, "incomplete_results": False, "items": items}}))
+
+    def test_later_page_errors_preserve_state_and_withhold_partial_alerts(self):
+        failures = [subprocess.TimeoutExpired("gh", 20), OSError("offline"),
+                    subprocess.CompletedProcess([], 1, "", "offline API failure"),
+                    subprocess.CompletedProcess([], 0, "invalid JSON", ""),
+                    subprocess.CompletedProcess([], 0, "[]", ""),
+                    {"total_count": 101, "incomplete_results": True, "items": [search_pr(101)]}]
+        for failure in failures:
+            with self.subTest(failure=failure):
+                self.assert_incomplete(SearchApi([search_pr(i) for i in range(1, 102)],
+                                                 pages={2: failure}))
 
 
 def workflow(run_id=1, conclusion="action_required", *, sha=SHA, event="pull_request",
