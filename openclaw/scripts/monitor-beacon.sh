@@ -11,6 +11,13 @@ SINCE="24h"
 if ! docker inspect "$CONTAINER" >/dev/null 2>&1; then
   exit 0
 fi
+# Same for a manual `docker stop` of just the node (Nico 2026-12-07): status exited with
+# code 0 and not OOM-killed is a clean, intentional stop. Crashes exit non-zero or are
+# OOM-killed, and the unless-stopped restart policy brings those back, so they still alert.
+read -r C_STATUS C_EXIT C_OOM < <(docker inspect "$CONTAINER" --format '{{.State.Status}} {{.State.ExitCode}} {{.State.OOMKilled}}' 2>/dev/null)
+if [ "$C_STATUS" = "exited" ] && [ "$C_EXIT" = "0" ] && [ "$C_OOM" = "false" ]; then
+  exit 0
+fi
 
 # Grab recent logs, strip ANSI codes
 LOGS=$(docker logs "$CONTAINER" --since "$SINCE" 2>&1 | sed 's/\x1b\[[0-9;]*m//g')
