@@ -1,4 +1,4 @@
-model = "gpt-6-astra"
+model = "gpt-6.2-astra"
 model_reasoning_effort = "xhigh"
 sandbox_mode = "danger-full-access"
 
@@ -41,4 +41,4 @@ screen_reader_detection_done = true
 "gpt-5.5" = 4
 "gpt-5.6-sol" = 3
 gpt-6-astra = 2
-"gpt-6.1-sol" = 3
+"gpt-6.1-sol" = 4
