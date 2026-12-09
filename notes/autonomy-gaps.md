@@ -1,10 +1,28 @@
 # Autonomy Gaps — Daily Audit
 
 > "What would I need to do this autonomously?"
-> Updated: 2026-12-08 (227th pass)
+> Updated: 2026-12-09 (228th pass)
 
 ---
 
+## Daily Audit Snapshot — 2026-12-09 (self-improvement-audit-daily, 03:16 UTC cycle)
+
+### PR review
+- **Status:** Saved 12-09 follow-up found a stale routed reminder whose code and threaded replies were already complete, while local checklist records still implied open work. Blocker: notification dispatch, local status and an older reply are not verified current-head outcomes. Next actual review: reconcile current owner requirements and bot/human claim provenance across GitHub and local findings, verify exact-head behavior/CI and threaded outcomes before resolving records or renewing a verdict. No live PR probe or notification/checklist mutation in this audit.
+
+### CI fix
+- **Status:** Saved 12-08 detector evidence reports no new failures in its deduplicated recent-run scope, not blanket CI health. Existing bounded PR/check discovery does not reconcile all rerun supersession or collect bot findings. Next authorized fix: preserve access reason and raw-job evidence, check duplicate work, reproduce comparable baseline/fix and verify required resulting-head jobs. Upstream workflow approvals/reruns remain maintainer-owned. No monitor/detector execution, production-state mutation or CI action.
+
+### Spec implementation
+- **Status:** Implemented metadata-shape repair in scripts/spec/check-compliance-artifacts.sh: artifact filenames take precedence over bounded N/A/NA markers, Verdict/Reason values must be nonempty and tracker exemptions require explicit N/A plus a reason. Five original wrong outcomes are corrected; the existing pre-PR caller exercises the fix. This does not verify artifact existence/provenance or protocol correctness. Saved 12-08 spec follow-up also shows the need to map selected-head/current-clock/historical-block contexts, skipped slots/epochs, upgrades and registry changes to named source-traced/executed cases before compatibility claims. Next actual implementation must pin task revisions, retain generation/installation provenance and scope exclusions. Fresh read-only clean source-cache 36888ee87 passes at 12/14 days; generatedFixturesVerified=false, not current-upstream or generated-fixture evidence.
+
+### Devnet debugging
+- **Status:** Saved 12-09 02:18 monitor evidence reports all 27 Lodestar online near sampled head across two finalizing reachable networks, while one advertised network remains unassessed because public services fail DNS and discovery exposes no live endpoints. This audit did not re-probe networks. Next investigation: discover current endpoints/labels and verify collection/query execution plus independently expected log streams; match CL/EL request/block identities and clock/timer uncertainty before causal or empty-search conclusions. Fleet-delivery repair remains owner-gated; unavailable collection is not healthy or unhealthy node evidence.
+
+### Audit workflow
+- **Status:** Implemented independently design/code-reviewed compliance metadata repair in the existing pre-PR checker, without a new workflow/skill or scheduler change. All 12 focused offline subprocess tests and bash syntax pass; five-case original/fixed replay corrects four false acceptances and one false rejection, and three metadata-only existing-caller checks produce expected outcomes. Source/test hashes match independent approval. This is a metadata-shape guard, not a compatibility, readiness or scheduled-delivery verdict. Review: notes/autonomy-audit-2026-12-09-review.md; private baselines/replays/review/logs: memory/autonomy-audit/2026-12-09/. No product change/test, fixture generation, live PR/CI/network/target query, production-state mutation, installation/credential action, automation/skill, Gateway/config/scheduler/restart/fleet operation, commit/push or external post. Existing owner gates and historical cadence gaps are preserved; scheduler owns final delivery.
+
+---
 ## Daily Audit Snapshot — 2026-12-08 (self-improvement-audit-daily, 03:16 UTC cycle)
 
 ### PR review

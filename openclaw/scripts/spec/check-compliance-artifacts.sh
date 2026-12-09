@@ -13,11 +13,13 @@ Checks that spec/protocol PR metadata contains compliance references in BOTH:
 Pass criteria:
   - Tracker section exists and includes either:
       - at least one `spec-compliance-*.md` reference, OR
-      - explicit N/A with reason
+      - explicit N/A (or NA) with a nonempty inline or Reason: explanation
   - PR section exists and includes:
       - `Artifact:` line with either `spec-compliance-*.md` reference OR `N/A`
-      - if Artifact is N/A, a `Reason:` line is required
-      - if Artifact is a file path, a `Verdict:` line is required
+      - if Artifact is N/A (or NA), a nonempty `Reason:` line is required
+      - if Artifact is a file path, a nonempty `Verdict:` line is required
+
+This checks metadata shape only, not artifact existence, provenance, or correctness.
 
 Options:
   --tracker <path>   Path to notes/<feature>/TRACKER.md
@@ -64,10 +66,24 @@ has_spec_artifact_ref() {
   echo "$text" | grep -Eiq 'spec-compliance-[^[:space:])`]+\.md'
 }
 
-has_na_with_reason_like_text() {
+has_na_marker() {
   local text="$1"
-  # Lightweight: accept either "N/A (reason)" or explicit "Reason:" line.
-  echo "$text" | grep -Eiq 'N/?A[[:space:]]*\(|Reason[[:space:]]*:'
+  # Exclude embedded letters and path components, e.g. "native" or "notes/NA".
+  echo "$text" | grep -Eiq '(^|[^[:alnum:]_./-])N/?A($|[^[:alnum:]_./-])'
+}
+
+has_nonempty_field() {
+  local text="$1"
+  local field="$2"
+  echo "$text" | grep -Eiq "^[[:space:]*-]*${field}[[:space:]]*:[[:space:]]*[^[:space:]]"
+}
+
+has_na_with_reason() {
+  local text="$1"
+  has_na_marker "$text" || return 1
+  # Accept a nonempty inline explanation or a separate populated Reason: field.
+  has_nonempty_field "$text" Reason ||
+    echo "$text" | grep -Eiq '(^|[^[:alnum:]_./-])N/?A[[:space:]]*\([^)]*[^[:space:]()][^)]*\)'
 }
 
 tracker=""
@@ -106,7 +122,7 @@ tracker_section="$(extract_h2_section "$tracker" '^##[[:space:]]+spec[[:space:]]
 
 if has_spec_artifact_ref "$tracker_section"; then
   ok "Tracker includes spec-compliance artifact reference"
-elif has_na_with_reason_like_text "$tracker_section"; then
+elif has_na_with_reason "$tracker_section"; then
   ok "Tracker includes explicit N/A/reason in Spec Compliance Artifacts"
 else
   fail "Tracker Spec Compliance Artifacts section has no artifact reference or N/A reason"
@@ -119,13 +135,14 @@ pr_section="$(extract_h2_section "$pr_body" '^##[[:space:]]+spec[[:space:]]+comp
 artifact_line="$(echo "$pr_section" | grep -Ei '^[[:space:]*-]*Artifact[[:space:]]*:' | head -n1 || true)"
 [[ -n "$artifact_line" ]] || fail "PR body Spec Compliance section missing 'Artifact:' line"
 
-if echo "$artifact_line" | grep -Eiq 'N/?A'; then
-  echo "$pr_section" | grep -Eiq '^[[:space:]*-]*Reason[[:space:]]*:' || fail "Artifact is N/A but PR Spec Compliance section is missing 'Reason:' line"
+if has_spec_artifact_ref "$artifact_line"; then
+  has_nonempty_field "$pr_section" Verdict || fail "PR body Spec Compliance section missing nonempty 'Verdict:' line"
+  ok "PR body includes Spec Compliance artifact reference + Verdict"
+elif has_na_marker "$artifact_line"; then
+  has_nonempty_field "$pr_section" Reason || fail "Artifact is N/A but PR Spec Compliance section is missing nonempty 'Reason:' line"
   ok "PR body includes Spec Compliance N/A + Reason"
 else
-  echo "$artifact_line" | grep -Eiq 'spec-compliance-[^[:space:])`]+\.md' || fail "PR body Artifact line must reference spec-compliance-*.md or N/A"
-  echo "$pr_section" | grep -Eiq '^[[:space:]*-]*Verdict[[:space:]]*:' || fail "PR body Spec Compliance section missing 'Verdict:' line"
-  ok "PR body includes Spec Compliance artifact reference + Verdict"
+  fail "PR body Artifact line must reference spec-compliance-*.md or N/A"
 fi
 
 ok "Compliance artifact presence check passed (tracker + PR body)"
