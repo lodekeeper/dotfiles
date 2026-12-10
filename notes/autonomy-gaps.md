@@ -1,10 +1,28 @@
 # Autonomy Gaps — Daily Audit
 
 > "What would I need to do this autonomously?"
-> Updated: 2026-12-09 (228th pass)
+> Updated: 2026-12-10 (229th pass)
 
 ---
 
+## Daily Audit Snapshot — 2026-12-10 (self-improvement-audit-daily, 03:16 UTC cycle)
+
+### PR review
+- **Status:** Saved 12-09 closeout shows that an implementation can be superseded by an owner-requested succinct issue, while later routed comments need no new reply. Next actual review: reconcile current owner scope, all findings and threaded outcomes before acting; verify behavior and required CI on the resulting head, not an earlier approved tree. Saved 12-10 follow-ups leave current PR work with its owning sessions. No live PR probe, renewed verdict or notification mutation in this audit.
+
+### CI fix
+- **Status:** Implemented CI Run Discovery Evidence guidance in the existing CODING_CONTEXT.md handoff after saved 12-09 evidence showed a successful upstream nightly hidden by status-filtered discovery. Before a missing/unsuccessful-run claim, inspect the failing caller and exact selectors, reconcile bounded status-unfiltered discovery and direct matching-run records, and retain observation/query/run/head/attempt evidence. Contradictions establish a discovery discrepancy, not an internal GitHub cause or an upstream test failure; artifact availability and downstream test execution remain separate. Existing downloader repair stays with the owning task; no product patch, rerun or monitor/detector execution here. Next actual fix also needs duplicate-work checks, comparable baseline/fix evidence and resulting-head job verification; maintainer workflow gates remain owner-held.
+
+### Spec implementation
+- **Status:** Fresh read-only clean task-source cache 36888ee87 passes at tests-history age 13/14 days; generatedFixturesVerified=false. This neither compares current upstream nor verifies installed/generated fixtures. Saved 12-09 spec closeout reinforces scoping before implementation and separating helper/synthetic fixtures from composed lifecycle evidence. Next authorized implementation: pin task revisions, map clock/fork/registry contexts to named source-traced/executed cases, retain fixture provenance and executed-case counts, and state exclusions. Closed or superseded work is not resumed by an audit; no source refresh, fixture generation or product test.
+
+### Devnet debugging
+- **Status:** Saved 12-10 00:18 collection showed first-observed partial explorer connectivity loss, while 02:18 recheck recorded all 27 listed Lodestar connected at sampled canonical head and convergence to one chain. This audit did not re-probe networks; neither transient explorer grouping nor failed public DNS establishes node failure or chain divergence. Next investigation: discover current endpoints/labels, retain collection and query-execution provenance plus independently expected log streams, require persistence/recheck evidence, and correlate matched CL/EL request/block identities with clock/timer uncertainty before causal claims. The unreachable network remains unassessed; fleet-delivery repair remains owner-gated.
+
+### Audit workflow
+- **Status:** Implemented independently reviewed run-discovery evidence guidance in the existing coding handoff, not a new skill, scheduler edit or executable fix. The focused documentation diff preserves all prior handoff content and addresses the saved false-absence diagnosis without duplicating the owner-held downloader fix. Verification is source/diff and independent review only, not live API or scheduled-adoption proof. Review: notes/autonomy-audit-2026-12-10-review.md; private before-snapshots, diff, source-readiness receipt and validation: memory/autonomy-audit/2026-12-10/. No live PR/CI/network/target query, production alert/tracker mutation, product change/test, fixture generation, installation/credential action, automation/skill, Gateway/config/scheduler/restart/fleet operation, commit/push or external post. Earlier snapshots, owner gates and historical cadence gaps are retained; scheduler owns final summary delivery.
+
+---
 ## Daily Audit Snapshot — 2026-12-09 (self-improvement-audit-daily, 03:16 UTC cycle)
 
 ### PR review
