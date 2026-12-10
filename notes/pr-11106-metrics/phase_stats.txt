@@ -1,0 +1,21 @@
+## P1 custody 4 2026-12-07T23:30 -> 2026-12-09T05:45 UTC, branch on nogroup-rs2000-2
+  beacon_block                 dup/unique base=4.42 branch=3.62 change=-18.1%  (unique base=8240 branch=8240)
+  data_column_sidecar          dup/unique base=7.68 branch=5.88 change=-23.5%  (unique base=46486 branch=47472)
+  beacon_attestation           dup/unique base=4.96 branch=5.22 change=+5.1%  (unique base=8856999 branch=8891714)
+  beacon_aggregate_and_proof   dup/unique base=1.12 branch=1.05 change=-5.9%  (unique base=4763113 branch=4777090)
+  IDONTWANT RPCs sent          base=2.4/s branch=5.1/s ratio=2.10x
+  IDONTWANT msgids received    base=4.5/s branch=5.5/s ratio=1.21x
+## P2 custody 4 2026-12-09T08:00 -> 2026-12-10T05:30 UTC, branch on nogroup-rs2000-3
+  beacon_block                 dup/unique base=5.40 branch=3.40 change=-36.9%  (unique base=5860 branch=5860)
+  data_column_sidecar          dup/unique base=7.07 branch=7.17 change=+1.5%  (unique base=34890 branch=32562)
+  beacon_attestation           dup/unique base=5.87 branch=5.58 change=-4.9%  (unique base=6305183 branch=6344676)
+  beacon_aggregate_and_proof   dup/unique base=1.04 branch=1.05 change=+0.6%  (unique base=3406681 branch=3563422)
+  IDONTWANT RPCs sent          base=2.3/s branch=5.1/s ratio=2.19x
+  IDONTWANT msgids received    base=5.2/s branch=4.4/s ratio=0.84x
+## P3 supernode 2026-12-10T07:00 -> 2026-12-10T12:30 UTC, branch on nogroup-rs2000-3
+  beacon_block                 dup/unique base=6.23 branch=4.60 change=-26.2%  (unique base=1518 branch=1519)
+  data_column_sidecar          dup/unique base=10.73 branch=8.91 change=-16.9%  (unique base=139642 branch=147021)
+  beacon_attestation           dup/unique base=5.48 branch=5.30 change=-3.2%  (unique base=1625202 branch=1623625)
+  beacon_aggregate_and_proof   dup/unique base=1.20 branch=1.02 change=-14.4%  (unique base=798334 branch=894667)
+  IDONTWANT RPCs sent          base=37.1/s branch=62.8/s ratio=1.69x
+  IDONTWANT msgids received    base=56.7/s branch=60.9/s ratio=1.07x
