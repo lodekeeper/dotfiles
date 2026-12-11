@@ -51,6 +51,8 @@ Full endpoint catalog + examples: `references/network-metadata.md`.
 
 ## Query discipline — prefer `panda execute`
 
+> **panda ≥0.49 (checked 2026-12-10, v0.49.1): there is no `execute` subcommand.** Aggregate inside the SQL instead (`GROUP BY` signature, `count()`, `quantile`, `groupArray(...)` per client) via `panda clickhouse query clickhouse-raw "..."`; strip ANSI before matching levels (`replaceRegexpAll(Body,'\x1b\\[[0-9;]*m','')`, Lodestar levels then match `(warn|error):`). otel `log.file.name` is empty on ethpandaops devnets now; split CL/VC/EL by `ServiceName` (`beacon`/`validator`/`execution`).
+
 panda's whole point is the **sandbox Python runtime**, not raw SQL dumps. A `panda clickhouse query` returning thousands of rows floods context ("context rot") — the exact thing panda was built to avoid (see the ethpandaops panda post). So:
 
 - **Aggregate in the sandbox, return summaries.** `panda execute --code '...'` with the `ethpandaops` lib (`clickhouse`/`prometheus`/`dora`/`ethnode`/`forky`/`specs`; `panda docs` lists the modules — `loki` is deprecated, logs live in the ClickHouse otel tables) → return `df.describe()`, group-by counts, or top-N — not raw rows.
