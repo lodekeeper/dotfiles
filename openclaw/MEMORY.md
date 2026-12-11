@@ -54,6 +54,7 @@ Full-text lessons through 2026-10-05: `memory/lessons-archive.md`. One line + da
 - 2026-11-24: A suggestion block must be self-contained. My #10744 one needed an import and test edits; applied from the UI it broke the head.
 - 2026-11-26: In a chat turn, reply before any multi-minute wait. 25 min of in-turn CI polling hid two Nico messages and read as AFK.
 - 2026-12-02: A PR's CI and bot reviews are part of opening it. #10874–#10878 sat with two valid codex P1s until Nico asked.
+- 2026-12-09: An upstream spec bug gets a succinct issue first, not my redesign. #5973 went through four rewrites to +741/-25 before Nico closed it for a three-paragraph issue (#5977). Say a design's size back before building it.
 
 **Tooling & runtime**
 - 2026-02-26: Tee Oracle (and any long advisor) output to a file. Stdout doesn't survive compaction.
@@ -81,6 +82,7 @@ Full-text lessons through 2026-10-05: `memory/lessons-archive.md`. One line + da
 - 2026-11-01: A continuity file past the read window truncates silently (STATE.md at 280 KB). Archive it byte-exact and keep the handoff ~10 KB.
 - 2026-12-03: A detached orchestrator checks each launch's exit code before polling. One missing kurtosis reverse proxy cost 40 min per A/B arm.
 - 2026-12-06: Docker reassigns container IPs at boot, so pre-reboot firewall BLOCK lines can't be mapped onto today's containers (I blamed the wrong one). Sample live `/proc/<pid>/net/tcp` instead. A host coming back up isn't a root cause.
+- 2026-12-09: Auth usability is a live call through the real resolver, not a profile's `expiresAt`. I told Nico gateway OpenAI was fine while every run failed on `mode_mismatch`.
 - 2026-11-13: In a shared container, signal exact owned PIDs only. A worker's pattern-matched stop killed a sibling baseline build. Say so in worker briefs.
 
 **Verification & claims**
@@ -108,6 +110,8 @@ Full-text lessons through 2026-10-05: `memory/lessons-archive.md`. One line + da
 - 2026-11-10/21: Check the live runtime before reading it. Hosts with their own `NODE_OPTIONS` miss an image fix (Node 26 soak); Bun reports a Node-compat `process.version` (feat1). The newest upgrade is a suspect, not a cause: getBlobsV2's jump was #10329 moving the call.
 - 2026-11-13: "Pre-existing" needs a baseline run, not equal inputs. Same pre-state args hid that deferred BLS resolution saw concurrent cache appends; real signed batches failed only with my fix (#10623).
 - 2026-12-04: A CL-side EL timer (newPayload, getBlobsV2) includes our main-thread wait. Get the EL's own exec timings before blaming it. protoplanetary: 9 of 32 late slots were Lodestar freezes (#10987).
+- 2026-12-08: A spec fix isn't ready until missed epochs, registry changes and real block import have run. Two Nico challenges flipped my #5973 verdict in one evening.
+- 2026-12-09/10: A run's `success` isn't every job or artifact. The arm64 deploy failed and the manifest kept a stale pre-fix arm64 image (check each entry's created date). A `status=success` runs-list filter missed a green nightly the unfiltered query returned.
 - 2026-12-02/04: Security verdicts keep three claims apart: library defect, harness result, proven Lodestar impact. A passing harness isn't live-network proof; one verdict rose to Medium only after a live A/B.
 - 2026-12-02/03: A failed topic run can strand a Nico question. Read its last user message, not just the run status (two "tldr" asks sat unanswered behind provider failures).
 - 2026-10-07: Compiler evidence beats source-review assumptions (SSZ ViewDU generic invariance). Check existing SSZ limits/decoders before adding validation.
