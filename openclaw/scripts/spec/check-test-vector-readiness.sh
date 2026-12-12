@@ -203,7 +203,9 @@ echo "ℹ️  tests/ Git-history age proxy: ${age_days} day(s) (not fixture prov
 
 if (( age_days > MAX_AGE_DAYS )); then
   echo "⚠️  tests/ appears stale (> ${MAX_AGE_DAYS} days)." >&2
-  echo "   Suggested refresh: git -C "$SPEC_REPO" fetch origin && git -C "$SPEC_REPO" pull --ff-only" >&2
+  echo "   History age is only a proxy. Preserve task-pinned revisions; do not pull this checkout just to satisfy the age threshold." >&2
+  echo "   For authorized current-upstream work, use the sibling ensure-fresh-test-vectors.sh after checking its effective target/branch/remote." >&2
+  echo "   Its target must be an isolated cache, not an active task checkout. Recheck that cache afterward; generated fixtures remain unverified." >&2
   if [[ "$REQUIRE_FRESH" == "true" ]]; then
     exit 2
   fi

@@ -1,10 +1,28 @@
 # Autonomy Gaps — Daily Audit
 
 > "What would I need to do this autonomously?"
-> Updated: 2026-12-11 (230th pass)
+> Updated: 2026-12-12 (231st pass)
 
 ---
 
+## Daily Audit Snapshot — 2026-12-12 (self-improvement-audit-daily, 03:16 UTC cycle)
+
+### PR review
+- **Status:** Saved 12-11/12 records show existing review waits and a maintainer decision to ignore CLA-bot noise, not new implementation requests. Current-head owner requirements, all human/bot and cross-session findings, actual threaded outcomes and post-publication follow-through remain task-specific requirements. Next actual review: reconcile them before renewing a verdict and retain behavior/required CI evidence on the resulting head. No live PR probe, verdict, notification mutation or takeover of owning-session work here.
+
+### CI fix
+- **Status:** Saved 12-11 detector runs report no new failures in their deduplicated recent-run scope, not blanket CI health. No new CI repair was justified from those records. Next authorized fix: inspect access reasons, exact raw job/run-discovery evidence and duplicate work, reproduce comparable baseline/fix and verify required resulting-head jobs. Upstream approvals/reruns remain maintainer-owned; this audit ran no monitor/detector, production tracker mutation or CI action.
+
+### Spec implementation
+- **Status:** Fresh read-only check of the clean task-source cache at 36888ee87 now fails the configured tests-history-age threshold: 15/14 days, generatedFixturesVerified=false. Age is a proxy, not a finding of protocol incorrectness or fixture provenance. Implemented safer stale-check recovery guidance: preserve task-pinned revisions; use the existing dedicated-cache helper only for authorized current-upstream work after verifying its effective target/branch/remote and isolation, then recheck that cache. The inspected checkout is not advanced automatically. Next actual implementation must select the task-required revision, refresh only an appropriate cache if current upstream is needed, and retain fixture provenance, named executed cases and exclusions. No fetch, source refresh, fixture generation or product test in this audit.
+
+### Devnet debugging
+- **Status:** Saved 12-12 02:18 monitor evidence reports 27 Dora-listed Lodestar connected at sampled head across two finalizing reachable networks; an unavailable public network remains unassessed. This audit did not re-probe networks. Next investigation: discover current endpoints/labels, retain collection/query execution and independently expected log-stream coverage, verify per-platform artifact and actual activation evidence when relevant, and match CL/EL request/block identities with clock/timer uncertainty before causal or empty-search claims. Fleet-delivery repair remains owner-gated; no historical incident resumed.
+
+### Audit workflow
+- **Status:** Independently design-reviewed stale-source diagnostic repair in scripts/spec/check-test-vector-readiness.sh replaces the direct fetch/pull suggestion for the inspected checkout with dedicated-cache guidance. Exact-diff review and verification are recorded in notes/autonomy-audit-2026-12-12-review.md; private receipts are under memory/autonomy-audit/2026-12-12/. All 13 existing source-readiness tests, four original/fixed strict/advisory and JSON/text replays and bash syntax pass; replay confirms unchanged cache HEAD/status, JSON/stdout and exits. This improves recovery advice only, not automatic refresh, fixture verification or scheduled adoption. All earlier snapshots and owner gates remain intact; no skill/automation, config/scheduler/restart/install/credential action, fleet/deployment operation, commit/push or external post. Scheduler owns final summary delivery.
+
+---
 ## Daily Audit Snapshot — 2026-12-11 (self-improvement-audit-daily, 03:16 UTC cycle)
 
 ### PR review
