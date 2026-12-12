@@ -356,6 +356,14 @@ detached 18 days behind on 2026-06-19 and faked a discrepancy).
 - **Roadmap note (not audited):** **#5927 removes EIP-7805 (FOCIL) from Heze**, moving it to `_features/eip7805`. That affects Lodestar's Heze IL work and Nico surely knows. Also #5809 adds EIP-8483 (PQ registration requests, `_features`); #5910 removes the EIP-8321 feature; #5790 eip8148; Gloas #5916 bids must match proposer preferences, #5924; #5915 gossipsub v1.3 for partial columns.
 - **Decision:** no PR, no ping.
 
+### 2026-12-11 — master churn survey since 2026-12-04 (no settled-fork drift) [consensus-specs origin/master @ 4285d8aee, tag v1.7.0-beta.6; Lodestar origin/unstable @ 15ef066ae2]
+- **15 commits, 10 spec-touching; none touch phase0..fulu.** All Gloas, Heze or `_features`.
+- **Gloas fork choice (refactors, no behavior change at current PTC size):** #5974 swaps `PAYLOAD_TIMELY_THRESHOLD`/`DATA_AVAILABILITY_TIMELY_THRESHOLD` (=256) for `*_DENOMINATOR = 2`; #5984 derives `ptc_size` from `len(store.payload_*_vote[root])` so a smaller PQ-fork PTC inherits unchanged. Threshold stays `> 256` while `PTC_SIZE = 512`.
+- **Gloas envelope backfill (#5771):** adds `execution_payload_envelope_matches_block` (builder index, gas limit, slot, block/parent roots, prev_randao, block_hash, parent_hash, execution_requests root vs bid) and p2p backfill rules. Active Gloas area, owned by the Gloas work; not audited here.
+- **#5642 progressive list limits:** SSZ library now enforces `LIMIT` on progressive lists; Gloas/Heze containers gain explicit limits (`None` for EIP-7688 progressive lists). Paired with the new `ssz_limit` ssz_static suite (#5979), which Lodestar picks up on its next spec-test bump.
+- **Heze PQ registration churn:** #5933 moves EIP-8483 to Heze; #5956/#5975/#5978/#5980 (second-half updates, 0x01 validators allowed, O(1) removal, `Bytes72`/`Bytes36`). Roadmap only.
+- **Decision:** no PR, no ping.
+
 ---
 *Started: 2026-02-15*
 *Last updated: 2026-07-03 — Gloas builder-constants re-verify: 3 stale constants (prefix 0x03→0xB0, deposit-req 256→64, withdrawability-delay 8192→64) all from spec PRs merged same day; documented, flagged to Nico, no autonomous PR (his active area)*
@@ -380,4 +388,5 @@ detached 18 days behind on 2026-06-19 and faked a discrepancy).
 *Last updated: 2026-11-20 — master churn survey (7 commits @ eac5e94e8): no settled-fork drift. #5847 Electra initiate_validator_consolidation is a value-identical extraction; partial-columns changes N/A (unimplemented); rest Gloas/Heze. PR #10629 (bit-superset fix) merged 11-16.*
 *Last updated: 2026-11-27 — master churn survey (12 commits @ 36888ee87, new tag v1.7.0-beta.5): no settled-fork drift. #5838 Altair sync-committee gossip now selects the committee by message slot+1; Lodestar already does (getIndexedSyncCommittee(message.slot)). #5851/#5850 doc/typo; rest Gloas/Heze (envelope gossip checks, Gloas/Heze optimistic sync).*
 *Last updated: 2026-12-04 — master churn survey (31 commits @ 338943591): no settled-fork drift. Lodestar already conformant or ahead on #5904 (malformed KZG → REJECT), #5895 (#10861), #5905/#5906 (infinity aggregates, Nico's #10536), #5707 (LC genesis finalized), #5918 (unknown custody indices), #5911 (KZGProofs limit). Doc batch cosmetic. Notable: #5927 moves FOCIL (EIP-7805) out of Heze into _features.*
+*Last updated: 2026-12-11 — master churn survey (15 commits @ 4285d8aee, new tag v1.7.0-beta.6): no settled-fork drift. Gloas PTC thresholds → denominators + vote-list-derived size (#5974/#5984, same result at PTC_SIZE 512); envelope backfill matcher (#5771); progressive-list limits + ssz_limit suite (#5642/#5979); Heze PQ registration churn.*
 *🎉 ALL FORKS COMPLETE (surface read 2026-02-18); now in spot-re-verify mode*
