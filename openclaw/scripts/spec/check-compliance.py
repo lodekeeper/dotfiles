@@ -41,7 +41,7 @@ from typing import Any
 # ---------------------------------------------------------------------------
 
 _DEFAULT_SPEC_ROOT = os.path.expanduser("~/consensus-specs/specs")
-_DEFAULT_MODEL = os.environ.get("OPENAI_SPEC_MODEL", "gpt-6.1-sol")
+_DEFAULT_MODEL = os.environ.get("OPENAI_SPEC_MODEL", "gpt-6.2-sol")
 _MAX_SPEC_CHARS = 12_000
 _MAX_TS_CHARS = 12_000
 

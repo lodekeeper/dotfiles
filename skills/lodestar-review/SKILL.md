@@ -11,15 +11,15 @@ Multi-persona review system for ChainSafe/lodestar PRs. Each reviewer has a narr
 
 | Agent ID (use as `agentId`!) | Role | Model | Focus |
 |---|---|---|---|
-| `review-bugs` | Bug Hunter | GPT-6.1 Sol | Functional errors, logic flaws, off-by-one. Only ACTUAL broken behavior. |
-| `review-defender` | Defender | GPT-6.1 Sol | Malicious code, backdoors, supply chain threats. |
+| `review-bugs` | Bug Hunter | GPT-6.3 Astra | Functional errors, logic flaws, off-by-one. Only ACTUAL broken behavior. |
+| `review-defender` | Defender | GPT-6.2 Sol | Malicious code, backdoors, supply chain threats. |
 | `review-linter` | Style Enforcer | Claude Sonnet 5.5 | Style consistency vs Lodestar conventions. |
-| `review-security` | Security Engineer | GPT-6.1 Sol | DoS vectors, peer manipulation, validation bypasses, crypto misuse. |
+| `review-security` | Security Engineer | GPT-6.3 Astra | DoS vectors, peer manipulation, validation bypasses, crypto misuse. |
 | `review-wisdom` | Wise Senior | Claude Opus 5.5 | Clean code principles, maintainability, readability. |
-| `reviewer-architect` | Architect | GPT-6.1 Sol | Package boundaries, consensus spec alignment, module coupling. |
+| `reviewer-architect` | Architect | GPT-6.3 Astra | Package boundaries, consensus spec alignment, module coupling. |
 | `review-devils-advocate` | Devil's Advocate | Claude Opus 5.5 | Challenges premise, simpler alternatives, spec interpretation, necessity. |
 
-Models as configured in `openclaw.json` (2026-10-04; fallback `openai/gpt-6.1-sol` / `gpt-6-sol`). All reviewers inherit the global `max` thinking.
+Models as configured in `openclaw.json` (2026-12-13, Nico: most GPT reviewers on Astra; Astra reviewers fall back to `openai/gpt-6.2-sol`, Sol reviewers to `gpt-6.1-sol`). All reviewers inherit the global `xhigh` thinking.
 
 > ⚠️ **Always pass the Agent ID as `agentId` in `sessions_spawn`.** Omitting it routes to your default model
 > instead of the reviewer's configured model. This is a mandatory field, not optional.
@@ -139,7 +139,7 @@ After finishing the review:
 > Don't go lower for large diffs: PR #8962 (105KB) timed out 2 reviewers at 300s;
 > retries succeeded at 420s (bugs: 6m7s, security: 4m12s).
 
-**Note:** Don't pass `thinking` in reviewer spawns — the inherited `max` is already the top level, so an explicit `"xhigh"`/`"high"` is a downgrade.
+**Note:** Reviewer spawns inherit the global `thinkingDefault` (`xhigh` in the live config, 2026-12-13). Don't pass a lower level; pass `thinking: "max"` only for an unusually hard or high-stakes review.
 
 ### 4. Wait for results
 

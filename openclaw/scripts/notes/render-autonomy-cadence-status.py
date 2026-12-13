@@ -13,7 +13,7 @@ from typing import Any
 
 DEFAULT_JOB_ID = "d7f95873-f30c-4f41-b944-3345542c5261"
 DEFAULT_JOB_NAME = "self-improvement-audit-daily"
-DEFAULT_OPENCLAW_BIN = "/home/openclaw/.nvm/versions/node/v24.21.0/bin/openclaw"
+DEFAULT_OPENCLAW_BIN = "/home/openclaw/.nvm/versions/node/v24.22.1/bin/openclaw"
 
 
 def compact_cadence_details(text: str) -> str:

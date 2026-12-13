@@ -15,7 +15,7 @@ Multi-agent deep research pipeline for complex topics. Produces formalized resea
 
 ## Prerequisites
 
-- **Hard-reasoning CLIs (subscription-billed, verified 2026-10-04):** Codex CLI with `gpt-6-astra` at `max` effort (ChatGPT login); Claude CLI with `fable` at `max` effort (claude.ai Max). See the `codex` skill for flags and detaching long runs.
+- **Hard-reasoning CLIs (subscription-billed, re-verified 2026-12-13: codex `gpt-6.3-astra` max, claude `fable` = `claude-fable-5-2`):** Codex CLI with `gpt-6.3-astra` at `max` effort (ChatGPT login); Claude CLI with `fable` at `max` effort (claude.ai Max). See the `codex` skill for flags and detaching long runs.
 - **ChatGPT Pro (optional):** `scripts/oracle/oracle-browser` (Camoufox) — needs valid ChatGPT cookies; see `skills/oracle-bridge/SKILL.md`
 - **Sub-agents:** Available via `sessions_spawn` (explorer, specialist, adversary, surveyor are role labels for the task prompt, not `agentId`s)
 - **Web search:** For prior art, papers, existing implementations
@@ -41,7 +41,7 @@ Hard-reasoning runs take minutes+. Context can compact mid-run, losing stdout. *
 
 | Engine | Command | Cost |
 |--------|---------|------|
-| **Codex CLI, astra max (default)** | `cat <ctx.md> \| codex exec -m gpt-6-astra -c model_reasoning_effort=max -s read-only --skip-git-repo-check -o <out.md> "<prompt>"` | Subscription |
+| **Codex CLI, astra max (default)** | `cat <ctx.md> \| codex exec -m gpt-6.3-astra -c model_reasoning_effort=max -s read-only --skip-git-repo-check -o <out.md> "<prompt>"` | Subscription |
 | **Claude CLI, fable max** | `cat <ctx.md> \| claude -p --model fable --effort max "<prompt>" > <out.md>` | Subscription |
 | **ChatGPT Pro (browser, optional)** | `~/.openclaw/workspace/scripts/oracle/oracle-browser -p "<prompt>" -f <ctx.md> -m pro -t 3600 --write-output <out.md>` | Pro subscription; needs valid cookies |
 | **OpenAI API** | `oracle --engine api …` / direct API | Per-token — ask Nico first |
@@ -69,14 +69,14 @@ sessions_spawn task:"Research [sub-question]. Start with web_search/web_fetch fo
 ### Type B: Codebase / Spec Analysis
 *"How does Lodestar handle X?", "What does the spec say about Y?", "Find the bug in Z"*
 
-**Best tool:** Codex CLI (`gpt-6-astra`; config default `xhigh`, `max` for hard questions) or Claude CLI + sub-agents
+**Best tool:** Codex CLI (`gpt-6.3-astra`; config default `xhigh`, `max` for hard questions) or Claude CLI + sub-agents
 - Needs local file access (repos, specs, code)
 - Can run tests, grep codebases, read large files
 - Web-only research models can't do this
 
 ```bash
 # Codex for focused code investigation (read-only; reply lands in the -o file)
-codex exec -m gpt-6-astra -c model_reasoning_effort=max -s read-only -C ~/lodestar \
+codex exec -m gpt-6.3-astra -c model_reasoning_effort=max -s read-only -C ~/lodestar \
   -o ~/research/<topic>/findings/code-analysis.md "Analyze [question] in packages/..."
 
 # Or Claude CLI (fable) for broader reasoning
@@ -97,13 +97,13 @@ Write findings to ~/research/<topic>/findings/spec-analysis.md"
 ### Type C: Deep Reasoning / Novel Analysis
 *"What are the tradeoffs of X?", "Design an approach for Y", "What's the best architecture for Z?"*
 
-**Best tool:** GPT-6 Astra at `max` (Codex CLI); alternative Claude Fable at `max` (Claude CLI)
+**Best tool:** GPT-6.3 Astra at `max` (Codex CLI); alternative Claude Fable at `max` (Claude CLI)
 - Strongest reasoning for novel analysis and synthesis
 - Best when you already have the materials and need deep thinking
 - Also excellent for adversarial critique
 
 ```bash
-cat ~/research/<topic>/plan.md | codex exec -m gpt-6-astra -c model_reasoning_effort=max \
+cat ~/research/<topic>/plan.md | codex exec -m gpt-6.3-astra -c model_reasoning_effort=max \
   -s read-only --skip-git-repo-check -o ~/research/<topic>/findings/analysis.md \
   "[Your reasoning prompt]"
 ```
@@ -162,7 +162,7 @@ sessions_spawn task:"Research [web question]. Write to ~/research/<topic>/findin
 sessions_spawn task:"Analyze [code question] in ~/lodestar/... Write to ~/research/<topic>/findings/code-analysis.md"
 
 # Type C: Deep reasoning (Codex CLI, astra max — detach with setsid if it may exceed 10 min)
-cat ~/research/<topic>/plan.md | codex exec -m gpt-6-astra -c model_reasoning_effort=max \
+cat ~/research/<topic>/plan.md | codex exec -m gpt-6.3-astra -c model_reasoning_effort=max \
   -s read-only --skip-git-repo-check -o ~/research/<topic>/findings/astra-analysis.md "[reasoning question]"
 
 # Type D: Cross-client survey (sub-agent)
@@ -185,9 +185,9 @@ sessions_spawn task:"Survey other clients on [topic]. Write to ~/research/<topic
 
 Send the draft through adversarial review. Use **two different perspectives**:
 
-**Adversary #1 — GPT-6 Astra at `max` (Codex CLI):**
+**Adversary #1 — GPT-6.3 Astra at `max` (Codex CLI):**
 ```bash
-cat ~/research/<topic>/drafts/v1.md | codex exec -m gpt-6-astra -c model_reasoning_effort=max \
+cat ~/research/<topic>/drafts/v1.md | codex exec -m gpt-6.3-astra -c model_reasoning_effort=max \
   -s read-only --skip-git-repo-check -o ~/research/<topic>/drafts/critique.md \
   "You are a rigorous adversarial reviewer. Find weaknesses, gaps, and flawed reasoning.
 
@@ -207,7 +207,7 @@ cat ~/research/<topic>/drafts/v1.md | claude -p --model fable --effort max \
   "Review this research document as a devil's advocate. Challenge every assumption. Find what's missing. Identify risks." \
   > ~/research/<topic>/drafts/critique-2.md
 ```
-Sub-agent alternative: `sessions_spawn` with `model: "anthropic/claude-fable-5-1"` (or `"anthropic/claude-sonnet-5-5"` for a cheaper pass), task as above.
+Sub-agent alternative: `sessions_spawn` with `model: "anthropic/claude-fable-5-2"` (or `"anthropic/claude-sonnet-5-5"` for a cheaper pass), task as above.
 
 ### Phase 5: Revision (5-10 min)
 
@@ -260,10 +260,10 @@ Section skeleton for drafts and `output.md` (summary, problem, prior art, analys
 |------|-----------|----------|-----|
 | **Scoping** | Opus 5.5 (me) | — | Needs judgment about what matters |
 | **Web survey** | Sub-agent + web_search/web_fetch | web-scraping skill for blocked pages | No deep-research API model available anymore |
-| **Code/spec analysis** | Codex CLI (gpt-6-astra; `max` when hard) | Claude CLI (fable) / sub-agent | Best for long-horizon code investigation |
-| **Deep reasoning** | GPT-6 Astra `max` (Codex CLI) | Claude Fable `max` (Claude CLI); ChatGPT Pro browser | Strongest reasoning for novel analysis |
+| **Code/spec analysis** | Codex CLI (gpt-6.3-astra; `max` when hard) | Claude CLI (fable) / sub-agent | Best for long-horizon code investigation |
+| **Deep reasoning** | GPT-6.3 Astra `max` (Codex CLI) | Claude Fable `max` (Claude CLI); ChatGPT Pro browser | Strongest reasoning for novel analysis |
 | **Cross-client survey** | Sub-agent (surveyor) | — | Needs GitHub access, code reading |
-| **Adversary #1** | GPT-6 Astra `max` (Codex CLI) | — | Strongest adversarial reasoning |
+| **Adversary #1** | GPT-6.3 Astra `max` (Codex CLI) | — | Strongest adversarial reasoning |
 | **Adversary #2** | Claude Fable `max` (Claude CLI) | Sub-agent `anthropic/claude-sonnet-5-5` | Different model family = different blind spots |
 | **Synthesis** | Opus 5.5 (me) | — | Quality control, coherent narrative |
 | **Manual deep research** | ChatGPT Deep Research (browser) | — | Most powerful but requires human to trigger |
@@ -272,10 +272,10 @@ Section skeleton for drafts and `output.md` (summary, problem, prior art, analys
 
 | Model | Billing | Notes |
 |-------|---------|-------|
-| GPT-6 Astra / Sol / Luna via Codex CLI | ChatGPT subscription | `codex login status` → "Logged in using ChatGPT" |
+| GPT-6.3 Astra / Sol / Luna via Codex CLI | ChatGPT subscription | `codex login status` → "Logged in using ChatGPT" |
 | Claude Fable / Opus / Sonnet via Claude CLI | claude.ai Max subscription | `claude auth status` |
 | ChatGPT Pro (browser) | Pro subscription | Via `oracle-browser`; needs valid cookies |
-| OpenAI API (`gpt-6.1-sol`, `gpt-6-astra`, `gpt-5.5-pro`, …) | Per token | Needs user approval |
+| OpenAI API (`gpt-6.2-sol`, `gpt-6.3-astra`, `gpt-5.5-pro`, …) | Per token | Needs user approval |
 | Sub-agents | Session cost | Included in OpenClaw |
 
 **Rules:**
@@ -290,7 +290,7 @@ If something fails during research:
 
 1. **Codex or Claude CLI fails (auth expired, rate-limited):** Switch to the other CLI. Do NOT silently fall back to API-billed models — only with explicit user approval.
 2. **ChatGPT Pro browser path fails (cookies expired):** Ask Nico for fresh cookies; don't debug the bridge. See `skills/oracle-bridge/SKILL.md`.
-3. **Both CLIs unavailable:** Fall back to sub-agents (`model: "openai/gpt-6-astra"` or `"anthropic/claude-fable-5-1"`; thinking inherits `max`) for deep reasoning.
+3. **Both CLIs unavailable:** Fall back to sub-agents (`model: "openai/gpt-6.3-astra"` or `"anthropic/claude-fable-5-2"`; thinking inherits the global `xhigh`; pass `thinking: "max"` for hard questions) for deep reasoning.
 4. **Web survey thin:** Escalate to the `web-search` skill sources and `skills/web-scraping/SKILL.md`, or suggest manual ChatGPT Deep Research.
 5. **Web search returns nothing:** Try alternative search queries, check specific repos/forums directly.
 6. **Sub-agent times out:** Retry with a narrower scope or split the task.
@@ -335,8 +335,8 @@ Some topics naturally lead to follow-up questions:
 ```bash
 source ~/.nvm/nvm.sh && nvm use 24
 
-# --- Codex CLI, GPT-6 Astra at max (default; ChatGPT subscription) ---
-cat context.md | codex exec -m gpt-6-astra -c model_reasoning_effort=max \
+# --- Codex CLI, GPT-6.3 Astra at max (default; ChatGPT subscription) ---
+cat context.md | codex exec -m gpt-6.3-astra -c model_reasoning_effort=max \
   -s read-only --skip-git-repo-check -o out.md "Your prompt"
 
 # --- Claude CLI, Fable at max (claude.ai Max subscription) ---
@@ -347,7 +347,7 @@ cat context.md | claude -p --model fable --effort max "Your prompt" > out.md
 ~/.openclaw/workspace/scripts/oracle/oracle-browser --dry-run summary -p "Your prompt" -f context.md   # preview, no send
 
 # --- OpenAI API (per-token — needs user approval) ---
-oracle --engine api -p "Your prompt" --file context.md --model gpt-6-astra
+oracle --engine api -p "Your prompt" --file context.md --model gpt-6.3-astra
 ```
 
 **API mode:** `OPENAI_API_KEY` lives in the gateway service env (`~/.config/systemd/user/openclaw-gateway.service`), not `~/.bashrc`. Only use with explicit user approval.

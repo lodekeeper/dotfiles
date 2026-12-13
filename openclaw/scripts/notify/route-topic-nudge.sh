@@ -27,7 +27,7 @@ set -euo pipefail
 #   4   webhook wake and visible notice both failed (escalate to topic #347)
 
 NUDGE_DIR="${NUDGE_DIR:-/home/openclaw/gh-nudges}"
-OPENCLAW_BIN="${OPENCLAW_BIN:-/home/openclaw/.nvm/versions/node/v24.21.0/bin/openclaw}"
+OPENCLAW_BIN="${OPENCLAW_BIN:-/home/openclaw/.nvm/versions/node/v24.22.1/bin/openclaw}"
 HOOKS_TOKEN_FILE="${HOOKS_TOKEN_FILE:-/home/openclaw/.openclaw/secrets/hooks-token}"
 HOOKS_WAKE_URL="${HOOKS_WAKE_URL:-http://127.0.0.1:18789/hooks/wake}"
 LABEL="GitHub notification"

@@ -85,7 +85,7 @@ Respond ONLY with a JSON object:
 """
 
 # Prefer spark model for quality-gate classification (with fallback to legacy model)
-_LLM_MODEL = os.environ.get("OPENAI_CI_MODEL", "gpt-5.3-codex-spark")
+_LLM_MODEL = os.environ.get("OPENAI_CI_MODEL", "gpt-6-luna")
 _LLM_FALLBACK_MODEL = "gpt-4o-mini"
 _MAX_DIFF_CHARS = 8000  # Limit diff size sent to LLM
 
@@ -114,8 +114,12 @@ def check_environment() -> dict[str, Any]:
     }
 
 
+def _is_reasoning_model(model: str) -> bool:
+    return model.startswith(("gpt-6", "gpt-5", "o1", "o3", "o4"))
+
+
 def _openai_completion(client: Any, messages: list[dict[str, str]]) -> Any:
-    """Call OpenAI with spark preference, then fallback to the legacy model."""
+    """Call OpenAI with the primary model, then fall back to the legacy model."""
     models = [_LLM_MODEL]
     if _LLM_FALLBACK_MODEL and _LLM_FALLBACK_MODEL != _LLM_MODEL:
         models.append(_LLM_FALLBACK_MODEL)
@@ -123,13 +127,18 @@ def _openai_completion(client: Any, messages: list[dict[str, str]]) -> Any:
     last_error = None
     for model in models:
         try:
-            return client.chat.completions.create(
-                model=model,
-                messages=messages,
-                temperature=0,
-                max_tokens=500,
-                response_format={"type": "json_object"},
-            )
+            kwargs: dict[str, Any] = {
+                "model": model,
+                "messages": messages,
+                "response_format": {"type": "json_object"},
+            }
+            if _is_reasoning_model(model):
+                # gpt-6.x reasoning models reject temperature/max_tokens; reasoning tokens count against this budget
+                kwargs["max_completion_tokens"] = 4000
+            else:
+                kwargs["temperature"] = 0
+                kwargs["max_tokens"] = 500
+            return client.chat.completions.create(**kwargs)
         except Exception as exc:  # pragma: no cover - provider dependent
             last_error = exc
             if model != models[-1]:

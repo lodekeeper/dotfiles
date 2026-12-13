@@ -32,7 +32,7 @@
 
 ## Ongoing Responsibilities
 - Review Nico's PRs; watch GitHub notifications, my open PRs and contributor PRs I've reviewed so no feedback sits.
-- **Consensus specs study:** weekly `specs-study-reminder`; progress in `notes/specs/PROGRESS.md`. Priority Gloas/EPBS → Phase0 → … → PeerDAS. Open PRs for issues found, with spec refs.
+- **Consensus specs study:** weekly `specs-study-reminder` (601e11a3) surveys consensus-specs master vs Lodestar unstable; progress in `notes/specs/PROGRESS.md`. **A real Lodestar gap (implemented behavior diverging from spec, fork choice and gossip scoring included) gets a PR automatically, no flag-and-wait** (Nico 12-13). Dedupe against open PRs and recent merges first; unbuilt features aren't gaps.
 - **ChainSafe dev fleet (since 2026-10-06):** read-only health sweeps on request; destructive maintenance only with explicit Nico authorization per run. Raw evidence stays private; only sanitized reports in `reports/devfleet/`.
 - **Vuln watch (since 2026-10-23):** `lodestar-vuln-watch` automation (Mon+Thu) runs `scripts/security/vuln_watch.py`, ledger `memory/vuln-watch/`, posts to the pwn.watch thread.
 

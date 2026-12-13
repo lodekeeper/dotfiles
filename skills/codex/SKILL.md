@@ -9,9 +9,9 @@ Codex is an AI-powered CLI tool that can help with complex debugging, code analy
 
 ## Models (verified 2026-10-04, codex-cli 0.160.0, ChatGPT subscription login)
 
-- Config default (`~/.codex/config.toml`): `gpt-6-astra` at `xhigh`.
-- **Hard tasks: astra max** — `-m gpt-6-astra -c model_reasoning_effort=max`.
-- Other models: `gpt-6.1-sol`, `gpt-6-sol`, `gpt-6-luna` (lighter). Efforts: `low|medium|high|xhigh|max` (`ultra` on astra/sol).
+- Config default (`~/.codex/config.toml`): `gpt-6.3-astra` at `xhigh`.
+- **Hard tasks: astra max** — `-m gpt-6.3-astra -c model_reasoning_effort=max`.
+- Other models: `gpt-6.2-sol` (general), `gpt-6-luna` (lighter). Verified 2026-12-13 on codex 0.177.4: 6.3-astra accepts `max` and `ultra`. Efforts: `low|medium|high|xhigh|max` (`ultra` on astra/sol).
 - Claude-side equivalent for hard tasks: `claude -p --model fable --effort max "<prompt>"`.
 
 ## When to Use Codex
@@ -67,13 +67,13 @@ Can you identify:
 Q&A / analysis (read-only sandbox):
 
 ```bash
-cat "$D/question.txt" | codex exec -m gpt-6-astra -c model_reasoning_effort=max -s read-only --skip-git-repo-check -o "$D/reply.txt"
+cat "$D/question.txt" | codex exec -m gpt-6.3-astra -c model_reasoning_effort=max -s read-only --skip-git-repo-check -o "$D/reply.txt"
 ```
 
 Agentic run that edits files in a repo:
 
 ```bash
-codex exec -m gpt-6-astra -c model_reasoning_effort=max --dangerously-bypass-approvals-and-sandbox -C <repo> -o "$D/reply.txt" "<task>"
+codex exec -m gpt-6.3-astra -c model_reasoning_effort=max --dangerously-bypass-approvals-and-sandbox -C <repo> -o "$D/reply.txt" "<task>"
 ```
 
 Flags:
@@ -86,7 +86,7 @@ Flags:
 **Runtime:** `max` effort can run well past the Bash tool's 120s default. Pass `timeout: 600000` for foreground runs. For anything that may take longer, detach so it survives session teardown and poll the reply file:
 
 ```bash
-setsid bash -c 'cat "$0/question.txt" | codex exec -m gpt-6-astra -c model_reasoning_effort=max -s read-only --skip-git-repo-check -o "$0/reply.txt" > "$0/codex.log" 2>&1' "$D" </dev/null >/dev/null 2>&1 & disown
+setsid bash -c 'cat "$0/question.txt" | codex exec -m gpt-6.3-astra -c model_reasoning_effort=max -s read-only --skip-git-repo-check -o "$0/reply.txt" > "$0/codex.log" 2>&1' "$D" </dev/null >/dev/null 2>&1 & disown
 ```
 
 ### Step 3: Read the Reply
@@ -108,7 +108,7 @@ Write $D/question.txt with:
 - Questions: "Identify bugs in EOB handling, ZRL handling, run counting"
 
 # 2. Invoke Codex
-cat "$D/question.txt" | codex exec -m gpt-6-astra -c model_reasoning_effort=max -s read-only --skip-git-repo-check -o "$D/reply.txt"
+cat "$D/question.txt" | codex exec -m gpt-6.3-astra -c model_reasoning_effort=max -s read-only --skip-git-repo-check -o "$D/reply.txt"
 
 # 3. Read and apply
 Read $D/reply.txt

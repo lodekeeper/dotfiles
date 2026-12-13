@@ -13,7 +13,7 @@ STATE_PATH = Path(os.environ.get('CRON_HEALTH_STATE_PATH', '/home/openclaw/cron-
 WORKSPACE_PATH = Path(os.environ.get('WORKSPACE_PATH', '/home/openclaw/.openclaw/workspace'))
 OPENCLAW_BIN = Path(os.environ.get(
     'OPENCLAW_BIN',
-    '/home/openclaw/.nvm/versions/node/v24.21.0/bin/openclaw',
+    '/home/openclaw/.nvm/versions/node/v24.22.1/bin/openclaw',
 ))
 AUTONOMY_CADENCE_JOB_ID = 'virtual:autonomy-audit-cadence'
 AUTONOMY_CADENCE_NAME = 'autonomy-audit-cadence'

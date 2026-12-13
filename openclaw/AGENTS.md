@@ -370,15 +370,15 @@ git branch -d <branch-name>  # optional: delete local branch
 - See skill SKILL.md for reviewer selection matrix and workflow
 
 ### Legacy Reviewers (still available)
-- **codex-reviewer:** GPT-6.1 Sol — general code review
-- **gemini-reviewer:** Gemini 3.5 Flash — second perspective
-- **gpt-advisor:** GPT-6.1 Sol — architecture & deep reasoning
-  - Global `thinkingDefault` is `max` and spawns inherit it — don't pass `thinking: "xhigh"` (that's now a downgrade)
+- **codex-reviewer:** GPT-6.2 Sol — general code review
+- **gemini-reviewer:** Gemini 3.8 Flash — second perspective
+- **gpt-advisor:** GPT-6.3 Astra — architecture & deep reasoning
+  - Global `thinkingDefault` is `xhigh` (live config 2026-12-13) and spawns inherit it; pass `thinking: "max"` only for the hardest tasks
 
 ## Coding Agents (Implementation)
-- **Codex CLI:** `codex exec --dangerously-bypass-approvals-and-sandbox "..."` — best for focused implementation tasks (config default `gpt-6-astra` @ `xhigh`; `--full-auto` no longer exists)
+- **Codex CLI:** `codex exec --dangerously-bypass-approvals-and-sandbox "..."` — best for focused implementation tasks (config default `gpt-6.3-astra` @ `xhigh`; `--full-auto` no longer exists)
 - **Claude CLI:** `claude -p --permission-mode bypassPermissions "..."` — best for tasks needing broader reasoning
-- **Hard tasks:** astra max — `codex exec -m gpt-6-astra -c model_reasoning_effort=max …`; or fable — `claude -p --model fable --effort max …` (both subscription-billed; see the `codex` skill)
+- **Hard tasks:** astra max — `codex exec -m gpt-6.3-astra -c model_reasoning_effort=max …`; or fable — `claude -p --model fable --effort max …` (both subscription-billed; see the `codex` skill)
 - **lodeloop:** `~/lodeloop/lodeloop.sh` — autonomous loop for multi-story features
   - Repo: https://github.com/lodekeeper/lodeloop
   - Default to Codex (`-a codex`)
@@ -407,7 +407,7 @@ git branch -d <branch-name>  # optional: delete local branch
 Add whatever helps you do your job. This is your cheat sheet.
 
 ## CI Auto-Fix Pipeline
-- **Cron ID:** `573d18ec` (hourly, `openai/gpt-6.1-sol`)
+- **Cron ID:** `573d18ec` (`openai/gpt-6.2-sol`)
 - **Detector:** `scripts/ci/auto_fix_flaky.py` — scans unstable CI for flaky sim/e2e failures
 - **Prompt:** `scripts/ci/CRON_PROMPT.md` — instructions for the cron agent
 - **Tracker:** `memory/unstable-ci-tracker.json` — avoids re-investigating known failures
@@ -518,9 +518,9 @@ This is a starting point. Add your own conventions, style, and rules as you figu
 Before posting PR reviews or important responses:
 1. Draft the review/response
 2. Send to a sub-agent for feedback:
-   - `codex-reviewer` (GPT-6.1 Sol) — code quality, edge cases
-   - `gemini-reviewer` (Gemini 3.5 Flash) — quick sanity check
-   - `gpt-advisor` (GPT-6.1 Sol) — second opinion on complex issues
+   - `codex-reviewer` (GPT-6.2 Sol) — code quality, edge cases
+   - `gemini-reviewer` (Gemini 3.8 Flash) — quick sanity check
+   - `gpt-advisor` (GPT-6.3 Astra) — second opinion on complex issues
 3. Incorporate feedback
 4. Post the final version
 

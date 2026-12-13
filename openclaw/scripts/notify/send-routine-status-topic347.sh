@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-OPENCLAW_BIN="${OPENCLAW_BIN:-/home/openclaw/.nvm/versions/node/v24.21.0/bin/openclaw}"
+OPENCLAW_BIN="${OPENCLAW_BIN:-/home/openclaw/.nvm/versions/node/v24.22.1/bin/openclaw}"
 TARGET="${ROUTINE_STATUS_TARGET:--1003764039429}"
 THREAD_ID="${ROUTINE_STATUS_THREAD_ID:-347}"
 

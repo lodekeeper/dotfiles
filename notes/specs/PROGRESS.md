@@ -3,6 +3,8 @@
 ## Plan
 Read specs alongside Lodestar code. Document learnings. Open PRs for any issues found.
 
+**PR policy (Nico, 2026-12-13): a real Lodestar gap gets a PR automatically.** A real gap means implemented Lodestar behavior that diverges from the spec, including fork choice and gossip IGNORE/REJECT scoring. It no longer stops at "documented + flagged, no autonomous PR", and older entries below that say so are superseded. Before opening: re-verify on current origin/unstable, check open PRs and recent merges for the same fix (link instead of duplicating), and follow the code-writing workflow (regression test, lint, check-types, sub-agent review, `lodekeeper` account, AI disclosure). Post the PR to #347 and follow its CI and bot reviews. Not a gap: features Lodestar hasn't built yet. Spec bugs get a short consensus-specs issue.
+
 ## Priority Order
 1. **Gloas/EPBS** (active work area)
 2. **Phase0** (foundation)
@@ -364,6 +366,12 @@ detached 18 days behind on 2026-06-19 and faked a discrepancy).
 - **Heze PQ registration churn:** #5933 moves EIP-8483 to Heze; #5956/#5975/#5978/#5980 (second-half updates, 0x01 validators allowed, O(1) removal, `Bytes72`/`Bytes36`). Roadmap only.
 - **Decision:** no PR, no ping.
 
+### 2026-12-13 — PR policy change; parked findings re-checked [Lodestar origin/unstable @ 15ef066ae2]
+- **Policy:** Nico: "If you find a real gap in lodestar you should automatically open a pr." Plan section and the specs-study-reminder (601e11a3) payload updated.
+- **Parked findings, both already fixed upstream (no PR needed):**
+  - #5596/#5764 voluntary-exit IGNORE vs REJECT: fixed by Nico's #10815 (merged 2026-11-26). `validateVoluntaryExit` now IGNOREs earlyEpoch, alreadyExited and pendingWithdrawals, and re-classifies the future-epoch/already-exited `inactive` cases as IGNORE. Simplified further in #10997.
+  - 2026-07-31 pre-Gloas proposer-reorg helper drift: `isHeadWeak`/`isParentStrong` now use `attestationScore` for all forks with the equivocator loop (no pre-Gloas branch).
+
 ---
 *Started: 2026-02-15*
 *Last updated: 2026-07-03 — Gloas builder-constants re-verify: 3 stale constants (prefix 0x03→0xB0, deposit-req 256→64, withdrawability-delay 8192→64) all from spec PRs merged same day; documented, flagged to Nico, no autonomous PR (his active area)*
@@ -389,4 +397,5 @@ detached 18 days behind on 2026-06-19 and faked a discrepancy).
 *Last updated: 2026-11-27 — master churn survey (12 commits @ 36888ee87, new tag v1.7.0-beta.5): no settled-fork drift. #5838 Altair sync-committee gossip now selects the committee by message slot+1; Lodestar already does (getIndexedSyncCommittee(message.slot)). #5851/#5850 doc/typo; rest Gloas/Heze (envelope gossip checks, Gloas/Heze optimistic sync).*
 *Last updated: 2026-12-04 — master churn survey (31 commits @ 338943591): no settled-fork drift. Lodestar already conformant or ahead on #5904 (malformed KZG → REJECT), #5895 (#10861), #5905/#5906 (infinity aggregates, Nico's #10536), #5707 (LC genesis finalized), #5918 (unknown custody indices), #5911 (KZGProofs limit). Doc batch cosmetic. Notable: #5927 moves FOCIL (EIP-7805) out of Heze into _features.*
 *Last updated: 2026-12-11 — master churn survey (15 commits @ 4285d8aee, new tag v1.7.0-beta.6): no settled-fork drift. Gloas PTC thresholds → denominators + vote-list-derived size (#5974/#5984, same result at PTC_SIZE 512); envelope backfill matcher (#5771); progressive-list limits + ssz_limit suite (#5642/#5979); Heze PQ registration churn.*
+*Last updated: 2026-12-13 — PR policy: real Lodestar gaps get a PR automatically (Nico). Re-checked parked findings: voluntary-exit IGNORE/REJECT fixed by #10815, pre-Gloas reorg helpers aligned; nothing open.*
 *🎉 ALL FORKS COMPLETE (surface read 2026-02-18); now in spot-re-verify mode*

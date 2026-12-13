@@ -55,20 +55,20 @@ Phase 5: PR                    (me)
 
 1. Analyze the problem — read relevant code, specs, issues
 2. Draft initial approach with key decisions, edge cases, test plan
-3. Send to **gpt-advisor** (`openai/gpt-6.1-sol`; omit `thinking` — it inherits the global `max`) for feedback, with `runTimeoutSeconds: 3600`
+3. Send to **gpt-advisor** (`openai/gpt-6.3-astra`; omit `thinking` — it inherits the global default, `xhigh`) for feedback, with `runTimeoutSeconds: 3600`
 4. Multiple rounds (3-5 typically) until converged
 5. Output: `/tmp/spec-<feature>.md`
 
 **Advisor timeout fallback policy (required):**
-- Start each architecture consult at the inherited `max` thinking.
+- Start each architecture consult at the inherited global thinking (`xhigh` in the live config); pass `thinking: "max"` for hard designs.
 - If the run times out or returns empty/near-empty analysis, do **one** retry max at `max` with a tighter prompt.
 - If it still times out, immediately fallback to `thinking: "xhigh"`, then `"high"` (shorter prompt, practical focus) instead of looping on `max`.
 - Record each round's outcome (model/thinking/timeout/result) in `notes/<feature>/TRACKER.md` so follow-up sessions know what already failed.
 
 **Hard-task escalation (subscription-billed, verified 2026-10-04):**
-- Codex CLI, astra max: `codex exec -m gpt-6-astra -c model_reasoning_effort=max …` (see the `codex` skill for flags and detaching)
+- Codex CLI, astra max: `codex exec -m gpt-6.3-astra -c model_reasoning_effort=max …` (see the `codex` skill for flags and detaching)
 - Claude CLI, fable: `claude -p --model fable --effort max "<prompt>"`
-- OpenClaw subagent: `sessions_spawn` with `model: "openai/gpt-6-astra"` or `"anthropic/claude-fable-5-1"` (thinking inherits `max`)
+- OpenClaw subagent: `sessions_spawn` with `model: "openai/gpt-6.3-astra"` or `"anthropic/claude-fable-5-2"` (thinking inherits the global `xhigh`; pass `thinking: "max"` for the hardest tasks)
 
 **Spec template:**
 ```markdown
@@ -230,7 +230,7 @@ cat ~/lodestar-<feature>/.lodeloop/result.json
 Use direct Codex/Claude CLI for single-shot tasks that don't need a loop. Launch detached (`setsid … & disown`) — `exec`/`run_in_background` jobs die at session teardown. Every implementer prompt carries the GitHub boundary line; I push and open the PR myself (Phase 5).
 
 ```bash
-# Codex (preferred; config default gpt-6-astra @ xhigh — add `-c model_reasoning_effort=max` for hard tasks)
+# Codex (preferred; config default gpt-6.3-astra @ xhigh — add `-c model_reasoning_effort=max` for hard tasks)
 setsid bash -c 'cd ~/lodestar-<feature> && source ~/.nvm/nvm.sh && nvm use 24 2>/dev/null && codex exec --dangerously-bypass-approvals-and-sandbox "Read ~/.openclaw/workspace/CODING_CONTEXT.md for project context. Do not push, open PRs, or use any GitHub plugin/connector. Then: <task>" > /tmp/codex-<feature>.log 2>&1' </dev/null >/dev/null 2>&1 & disown
 
 # Claude (for broader reasoning tasks; add `--model fable --effort max` for hard tasks)
@@ -320,7 +320,7 @@ pgrep -af 'lodeloop.sh|codex exec'; tail -n 20 /tmp/lodeloop-taskA.log /tmp/code
 4. **Fix issues:** Small fixes → do directly. Large issues → back to Codex
 5. **Only proceed to Phase 5 (PR) after the review cycle is clean** — if a reviewer's result can't be collected, gate on your own lint/types/targeted tests and amend when its findings land
 
-**Legacy reviewers** (codex-reviewer = GPT-6.1 Sol, gemini-reviewer = Gemini 3.5 Flash, gpt-advisor = GPT-6.1 Sol) are still available for general second opinions but the persona-based reviewers from `lodestar-review` are preferred for PR reviews.
+**Legacy reviewers** (codex-reviewer = GPT-6.2 Sol, gemini-reviewer = Gemini 3.8 Flash, gpt-advisor = GPT-6.3 Astra) are still available for general second opinions but the persona-based reviewers from `lodestar-review` are preferred for PR reviews.
 
 ## Phase 5: PR
 

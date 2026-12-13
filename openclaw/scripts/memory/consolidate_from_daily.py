@@ -33,7 +33,7 @@ STATE_PATH = BANK_DIR / "state.json"
 
 OPENAI_BASE_URL = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
-MEMORY_LLM_MODEL = os.environ.get("MEMORY_LLM_MODEL", "gpt-5.3")
+MEMORY_LLM_MODEL = os.environ.get("MEMORY_LLM_MODEL", "gpt-6-luna")
 MEMORY_LLM_BATCH = int(os.environ.get("MEMORY_LLM_BATCH", "60"))
 
 KIND_TO_FILE = {
@@ -252,10 +252,12 @@ def extract_json_block(text: str) -> str:
 def openai_chat_json(messages: list[dict[str, str]], model: str) -> str:
     payload = {
         "model": model,
-        "temperature": 0,
         "messages": messages,
         "response_format": {"type": "json_object"},
     }
+    if not model.startswith(("gpt-6", "gpt-5", "o1", "o3", "o4")):
+        # gpt-5/6 reasoning models reject a non-default temperature
+        payload["temperature"] = 0
     req = urllib.request.Request(
         f"{OPENAI_BASE_URL}/chat/completions",
         data=json.dumps(payload).encode("utf-8"),

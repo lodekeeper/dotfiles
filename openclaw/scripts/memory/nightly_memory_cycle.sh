@@ -32,8 +32,20 @@ fi
   echo "[$(date -u +%FT%TZ)] Starting nightly memory cycle"
 
   echo "Step 1: consolidate recent daily notes -> bank state/views (LLM auto)"
+  # The cron runs this script through the Codex runtime, whose shell strips env vars named *KEY*,
+  # so OPENAI_API_KEY is usually missing here and `--mode auto` silently fell back to heuristic
+  # extraction (every logged run until 2026-12-13). Resolve the key from the same openclaw.json
+  # entry the gateway uses (env.vars.OPENAI_API_KEY) and scope it to this one command; never echo it.
+  CONSOLIDATE_KEY="${OPENAI_API_KEY:-}"
+  if [ -z "$CONSOLIDATE_KEY" ]; then
+    CONSOLIDATE_KEY="$(python3 -c 'import json,os; v=json.load(open(os.path.expanduser("~/.openclaw/openclaw.json"))).get("env",{}).get("vars",{}).get("OPENAI_API_KEY",""); print("" if v.startswith("${") else v)' 2>/dev/null || true)"
+  fi
+  if [ -z "$CONSOLIDATE_KEY" ]; then
+    echo "WARN: no OpenAI API key found (env or openclaw.json env.vars); consolidation falls back to heuristic extraction"
+  fi
   # Scan last 7 days to catch any missed consolidation runs
-  python3 scripts/memory/consolidate_from_daily.py --limit 7 --mode auto --apply
+  OPENAI_API_KEY="$CONSOLIDATE_KEY" python3 scripts/memory/consolidate_from_daily.py --limit 7 --mode auto --apply
+  unset CONSOLIDATE_KEY
 
   echo "Step 2: regenerate entity pages from state"
   python3 scripts/memory/generate_entity_pages.py --prune-stale-person-noise
