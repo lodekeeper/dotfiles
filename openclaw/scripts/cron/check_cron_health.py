@@ -65,7 +65,9 @@ def load_cron_jobs():
             [str(OPENCLAW_BIN), 'cron', 'list', '--json'],
             text=True,
             stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
+            # Keep stderr out of the JSON stream: 2026.12.10 prints a Node
+            # security warning on stderr, which broke the parse (2026-12-13).
+            stderr=subprocess.PIPE,
             timeout=30,
             check=False,
         )
@@ -73,7 +75,7 @@ def load_cron_jobs():
         raise SystemExit(f'cron-health: cannot load cron jobs: `{OPENCLAW_BIN} cron list` timed out')
 
     if result.returncode != 0:
-        tail = ' | '.join(result.stdout.strip().splitlines()[-3:])
+        tail = ' | '.join(((result.stdout or '') + '\n' + (result.stderr or '')).strip().splitlines()[-3:])
         raise SystemExit(f'cron-health: cannot load cron jobs: `{OPENCLAW_BIN} cron list` exited {result.returncode}: {tail}')
 
     try:
@@ -153,7 +155,10 @@ def load_cron_run_history(job_id, limit=8):
             ],
             text=True,
             stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
+            # Keep stderr out of the JSON stream: 2026.12.10 prints a Node
+            # security warning on stderr, which made this parse silently return []
+            # (2026-12-13).
+            stderr=subprocess.PIPE,
             timeout=15,
             check=False,
         )

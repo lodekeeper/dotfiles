@@ -56,7 +56,8 @@ def load_runs_from_cli(openclaw_bin: str, job_id: str, limit: int, timeout_s: in
         ],
         text=True,
         stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
+        # stderr kept separate: OpenClaw 2026.12.10 warns on stderr (2026-12-13).
+        stderr=subprocess.PIPE,
         timeout=timeout_s + 5,
         check=False,
     )
