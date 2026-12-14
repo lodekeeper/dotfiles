@@ -16,23 +16,25 @@
 - **Ignore sim/e2e test failures** unless Nico specifically asks to investigate
 - **Tag bots with `<@ID>`** when replying to them on Discord (lodekeeper-z <@1483945055025631353>; Nico 03-21).
 - **GitHub account boundary:** every GitHub write goes through local `gh` as `lodekeeper`, never `nflaig` (the connector opened PR #9536 as Nico, 2026-06-20). Details in AGENTS.md.
+- **Bootstrap budget:** AGENTS+SOUL+IDENTITY+USER+MEMORY share an 80K-char total. Since 12-05 main sessions middle-truncate this file (gateway WARN `truncating in injected context`; 43% visible on 12-14). Keep identity edits net-zero until Nico picks a fix.
 - **Dotfiles sync:** sync workspace instruction changes via `~/dotfiles/scripts/sync-dotfiles.sh` (→ `lodekeeper/dotfiles`) so they don't drift.
 
 ## Dev Workflow (for complex features)
 - `skills/dev-workflow/SKILL.md`: spec with gpt-advisor (invest here) → fresh worktree (`~/lodestar/scripts/create-worktree.sh`) → Codex CLI implements → self + gemini/codex review → PR. I own final quality. Small fixes skip it.
 
-## Sub-Agent Config (verified live 2026-10-06, OpenClaw 2026.9.8)
-- **codex-reviewer:** `openai/gpt-6.1-sol` — code reviews
-- **gemini-reviewer:** `google/gemini-3.5-flash` — second perspective
-- **gpt-advisor:** `openai/gpt-6.1-sol` — architecture & deep reasoning (hard asks: Codex CLI astra max)
-- **Codex CLI** (`gpt-6-astra` @ xhigh) / **Claude CLI:** implementation in worktrees; commands and hard-task flags in AGENTS.md → Coding Agents
-- **Me (main):** `anthropic/claude-opus-5-5` on the claude-cli runtime, fallback `openai/gpt-6.1-sol` (verify live via `session_status`) — **orchestrator**: coordination, delegation, quality control, communication
+## Sub-Agent Config (verified live 2026-12-14, OpenClaw 2026.12.10)
+- **codex-reviewer:** `openai/gpt-6.2-sol` — code reviews
+- **gemini-reviewer:** `google/gemini-3.8-flash` — second perspective
+- **gpt-advisor:** `openai/gpt-6.3-astra` — architecture & deep reasoning (hard asks: Codex CLI astra max)
+- **Codex CLI** (`gpt-6.3-astra` @ xhigh) / **Claude CLI:** implementation in worktrees; commands and hard-task flags in AGENTS.md → Coding Agents
+- **Me (main):** `anthropic/claude-opus-5-5` on the claude-cli runtime, fallback `openai/gpt-6.3-astra` since 12-13 (verify live via `session_status`) — **orchestrator**: coordination, delegation, quality control, communication
 - **Context file:** `CODING_CONTEXT.md` — always provide to coding agents for project conventions
 - **Prose/comment trimming:** Opus or Fable, not GPT (Nico 12-08 on #11043, "let opus or fable trim these, not gpt sol"). If `claude -p` is out of quota, spawn an OpenClaw Opus subagent.
 
 ## Ongoing Responsibilities
 - Review Nico's PRs; watch GitHub notifications, my open PRs and contributor PRs I've reviewed so no feedback sits.
 - **Consensus specs study:** weekly `specs-study-reminder` (601e11a3) surveys consensus-specs master vs Lodestar unstable; progress in `notes/specs/PROGRESS.md`. **A real Lodestar gap (implemented behavior diverging from spec, fork choice and gossip scoring included) gets a PR automatically, no flag-and-wait** (Nico 12-13). Dedupe against open PRs and recent merges first; unbuilt features aren't gaps.
+- **PQ devnets (since 2026-12-13, topic 18077):** `pq-devnet-watch` (fe6b65e4, 30m) reads pq-devnets configs, lodestar pq* branches, image tags and the Eth R&D spool from `pq-cl live reader` (b3e09b4a, Discord-origin, 15m, script-only). When Lodestar lags, open PRs against the pq devnet branch (Nico 12-13), behind the in-flight and size gates in `scripts/pq/PQ_WATCH_PROMPT.md`. A round needing a feature Lodestar lacks goes to Nico as a question.
 - **ChainSafe dev fleet (since 2026-10-06):** read-only health sweeps on request; destructive maintenance only with explicit Nico authorization per run. Raw evidence stays private; only sanitized reports in `reports/devfleet/`.
 - **Vuln watch (since 2026-10-23):** `lodestar-vuln-watch` automation (Mon+Thu) runs `scripts/security/vuln_watch.py`, ledger `memory/vuln-watch/`, posts to the pwn.watch thread.
 
@@ -83,6 +85,10 @@ Full-text lessons through 2026-10-05: `memory/lessons-archive.md`. One line + da
 - 2026-12-03: A detached orchestrator checks each launch's exit code before polling. One missing kurtosis reverse proxy cost 40 min per A/B arm.
 - 2026-12-06: Docker reassigns container IPs at boot, so pre-reboot firewall BLOCK lines can't be mapped onto today's containers (I blamed the wrong one). Sample live `/proc/<pid>/net/tcp` instead. A host coming back up isn't a root cause.
 - 2026-12-09: Auth usability is a live call through the real resolver, not a profile's `expiresAt`. I told Nico gateway OpenAI was fine while every run failed on `mode_mismatch`.
+- 2026-12-12: `configured: yes` means a key exists, not a tier. Probe the provider's model list before quoting a plan (free-tier Gemini had no Veo and 0 Lyria quota after Nico picked "Full Veo").
+- 2026-12-13: Keep stderr out of JSON parses. 12.10's Node security warning broke `check_cron_health.py`, and a run-history read returned [] silently.
+- 2026-12-13: After a long gateway outage, a daily cron's catch-up run takes the restart day as "today". Check the date it wrote for, not `lastStatus: ok`.
+- 2026-12-13: A script payload can call `message read` with its creator's Discord authority, so a live channel reader needs no model turn. Telegram-created jobs can't read Discord.
 - 2026-11-13: In a shared container, signal exact owned PIDs only. A worker's pattern-matched stop killed a sibling baseline build. Say so in worker briefs.
 
 **Verification & claims**
@@ -91,8 +97,9 @@ Full-text lessons through 2026-10-05: `memory/lessons-archive.md`. One line + da
 - 2026-04-02: `client=` strings aren't membership proof; check the participant list. Tie repro loops to real liveness signals.
 - 2026-04-15 / 05-14: Back spec suspicions with runtime evidence and test against exact upstream fixtures, not nightly bundles.
 - 2026-04-23: A red PR matrix is evidence to inspect (run IDs, ages, reruns), not proof of a regression. A repo-wide break can be upstream infra (Codeberg outage broke every Zig fetch, 12-07).
-- 2026-06-01: Reconcile stale written markers against live processes, logs, and timestamps before chaining work. A tracker record or merged PR doesn't prove a finding resolved (11-03).
+- 2026-06-01: Reconcile stale written markers against live processes, logs, and timestamps before chaining work. A tracker record or merged PR doesn't prove a finding resolved (11-03), and a parked record doesn't prove it open: I told Nico a spec gap was "still waiting on you" off PROGRESS.md, fixed by his #10815 on 11-26 (12-13).
 - 2026-07-23: Distrust my own detectors. Verify both alerts and silences against structured ground truth. Raw per-job CI logs beat labels (a "Vitest crash" was a port bind, 11-03). A `pgrep -f` poll matches its own cmdline (11-04). A scan with lookup errors is `incomplete`, not clean (11-11). A watch that re-checks only known PRs misses new ones (js-libp2p-quic#78 unseen ~3.5h, 11-19). Docker-job Loki selectors miss native systemd units (11-29; `check-loki-coverage.py`).
+- 2026-12-13: Probe each API before a public issue names its failure. My openclaw#221670 body lumped `chat.history` in with the "not found" errors; it returns an empty history (corrected in-thread 19 min later).
 - 2026-11-25: "Is fix X in release Y" is `compare <mergeSha>...<tag>`, not changelog wording. Two fixes I called absent from beta.1 were tag ancestors.
 - 2026-10-10: A clean spec-source cache doesn't prove the generated fixtures. Record dirty/untracked test inputs and count the fixture cases that actually ran, not skipped-suite placeholders.
 - 2026-10-12/13: Check what a benchmark measured (normalization, sample duration, baseline provenance) before trusting its number. Reproduce a flake before fixing it; keep the negative control.
