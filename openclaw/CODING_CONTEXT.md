@@ -152,6 +152,12 @@ Before concluding that an upstream run is missing or unsuccessful from a downloa
 
 Contradictory filtered/unfiltered/direct results establish a run-discovery discrepancy, not an upstream test failure or a proven internal GitHub cause. A direct run record proves that run's presence/state, not complete discovery, artifact availability or downloader success; verify the requested artifact's run association separately when needed. A capped scan, unresolved pagination, API error or selector mismatch leaves evidence incomplete, not proof no eligible run exists. Keep lookup failures distinct from downstream test/collection failures. These checks grant no authority to rerun CI, change the downloader or credentials, or bypass existing owner gates.
 
+### CI Failure Output Evidence
+
+For a test job that times out after reporting failures, inspect the saved log locally with bounded output: report oversized-line counts and lengths, then retain only short excerpts around the first failure and the last timestamps. Do not copy entire serialized states, giant diff lines or raw logs into a handoff. Record the run/job/attempt and separate the failing assertion, time spent after it and later steps that never ran. A large diff is not by itself proof of where the time was spent (test formatter, runner or log transport).
+
+When an authorized fix changes diagnostics for large byte arrays, preserve the original comparison semantics. Check equal input, a same-length mismatch and a length-only mismatch (one input is a prefix). On failure, verify the message stays bounded as input size grows and reports both lengths plus the first differing offset or end-of-input, with at most a short context window. A faster failure is still a failure; verify later suites separately rather than counting them as executed.
+
 ## Code Style
 
 - **Formatter:** Biome (not Prettier/ESLint)
