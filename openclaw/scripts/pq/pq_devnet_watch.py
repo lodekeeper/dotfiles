@@ -15,7 +15,7 @@ Signals:
     - ethpandaops/pq-devnets md/pq-devnet-*.md spec docs added/changed
     - ethpandaops/pq-devnets network-configs/ devnet dirs added/removed
     - ethereum/consensus-specs `pq` branch head moved
-    - ChainSafe/lodestar pq* branch created/deleted (head moves are NC's work; context only)
+    - ChainSafe/lodestar pq*/orb* branch created/deleted (head moves are NC's/Nico's work; context only)
     - ethpandaops/lodestar:<branch>-<sha7> image missing for a recently pushed pq branch head
     - live Eth R&D #pq-cl/#pq-networking messages from the Discord spool (written by the
       Discord-created `pq-cl live reader` automation via scripts/pq/pq_discord_spool.py)
@@ -115,7 +115,7 @@ def snapshot_github(errors):
 
 
 def snapshot_lodestar(errors):
-    rc, out, err = sh(["git", "ls-remote", "https://github.com/ChainSafe/lodestar.git", "refs/heads/pq*"], 15)
+    rc, out, err = sh(["git", "ls-remote", "https://github.com/ChainSafe/lodestar.git", "refs/heads/pq*", "refs/heads/orb*"], 15)
     if rc != 0:
         errors.append(f"ls-remote lodestar: {err.strip()[:200]}")
         return {}
@@ -142,16 +142,19 @@ def stale_images(heads, prev_heads, prev_img_ok, errors):
     todo = [b for b, s in heads.items() if img_ok.get(b) != s]
     if not todo:
         return issues, img_ok
-    try:
-        req = urllib.request.Request(
-            "https://hub.docker.com/v2/repositories/ethpandaops/lodestar/tags?page_size=100&name=pq",
-            headers={"User-Agent": "lodekeeper-pq-watch"},
-        )
-        with urllib.request.urlopen(req, timeout=10) as r:
-            tags = {t["name"] for t in json.load(r).get("results", [])}
-    except Exception as e:  # noqa: BLE001
-        errors.append(f"docker hub: {e}")
-        return issues, img_ok
+    tags = set()
+    # Tag search is a name filter, so query once per branch family (pq-*, orb-*).
+    for prefix in sorted({b.split("-", 1)[0] for b in todo}):
+        try:
+            req = urllib.request.Request(
+                f"https://hub.docker.com/v2/repositories/ethpandaops/lodestar/tags?page_size=100&name={prefix}",
+                headers={"User-Agent": "lodekeeper-pq-watch"},
+            )
+            with urllib.request.urlopen(req, timeout=10) as r:
+                tags |= {t["name"] for t in json.load(r).get("results", [])}
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"docker hub: {e}")
+            return issues, img_ok
     for b in todo:
         sha7 = heads[b][:7]
         want = [f"{b}-{sha7}", f"{b}-linux-amd64-{sha7}", f"{b}-linux-arm64-{sha7}"]
