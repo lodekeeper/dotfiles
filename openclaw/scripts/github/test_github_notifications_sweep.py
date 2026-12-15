@@ -20,6 +20,10 @@ sample = """# BACKLOG
 - **Status:** Awaiting nflaig on a separate follow-up.
 - **DONE 2026-08-16:** Replied to both: codex `r3791641676`, nflaig `r3791641702`. Still awaiting the broader decision.
 
+### 🟡 Unanswered review thread
+- **Source:** review comment `discussion_r3791700001`, no reply yet.
+- **Status:** Awaiting reply.
+
 ### 🟢 gh-notif checklist auto-done detection doesn't match real BACKLOG convention — 4 stuck items fixed manually
 - **Source:** stale checklist items `pullrequestreview-5068622066`, `pullrequestreview-5068639907`, `issuecomment-5477544405`, and `issuecomment-5477611017`.
 - **Immediate fix applied:** hand-set `status: done` directly in `/home/openclaw/gh-notif-checklist.json` for `5068622066`, `5068639907`, `5477544405`, `5477611017`.
@@ -32,12 +36,19 @@ sample = """# BACKLOG
 handled = module.extract_handled_ids_from_backlog(sample)
 
 assert {5068622066, 5068639907, 5477544405, 5477611017, 5434632052} <= handled
-assert 3791626607 not in handled
-assert 3791626654 not in handled
-assert 3791641676 not in handled
-assert 3791641702 not in handled
+# Since aad5fd3 (2026-09-10) a body-level DONE bullet marks its whole section
+# handled, not only the IDs on its own line: a completion noted only as
+# "- **✅ DONE ...**" never closed the section's earlier comment IDs, and
+# lodestar-z#495/#497 stayed stuck open. That deliberately trades precision for
+# recall, so the replied-to source IDs (and the reply shorthand) count as handled.
+# The original "not in handled" asserts here were never updated: they failed from
+# 09-10 to 12-15 and kept every later assert in this file from running.
+assert {3791626607, 3791626654, 3791641676, 3791641702} <= handled
+# Precision that still holds: the handled flag resets at the next heading, and a
+# section with no handled marker never leaks its IDs.
+assert 3791700001 not in handled
 
-print("OK: github notification backlog handled-id extraction is precise")
+print("OK: body DONE bullet closes its section; unmarked sections stay open")
 
 # Regression: HANDLED_HEADING_RE's `✅\b` alternative never matched, because ✅ is
 # non-word and always followed by whitespace in practice (no \w/\W transition for
@@ -80,3 +91,13 @@ assert not module.notif_activity_settled(None, _now)
 assert not module.notif_activity_settled("not-a-timestamp", _now)
 
 print("OK: unchanged notification threads skip the comment refetch; stamps wait for settled activity")
+
+# Nico 2026-12-11 + 2026-12-15 (#347 msg 18181): CLA bot comments on ChainSafe repos
+# are spam, nothing to sign. CLAassistant is type User, so the [bot] check misses it.
+assert module.is_ignored_comment_author("ChainSafe/lodestar", "CLAassistant")
+assert module.is_ignored_comment_author("chainsafe/lodestar-z", "claassistant")
+assert not module.is_ignored_comment_author("ChainSafe/lodestar", "nflaig")
+assert not module.is_ignored_comment_author("openclaw/openclaw", "CLAassistant")
+assert not module.is_ignored_comment_author("ChainSafeX/repo", "CLAassistant")
+
+print("OK: CLAassistant comments on ChainSafe repos are ignored, nowhere else")

@@ -134,6 +134,20 @@ def run_gh_paginated_items(endpoint: str, retries: int = 4) -> List[Dict[str, An
 _PR_AUTHOR_CACHE: Dict[str, str] = {}
 _SELF_MENTION_RE = re.compile(r"@lodekeeper\b", re.IGNORECASE)
 
+# (owner prefix, lowercased login) pairs whose comments are never actionable.
+# CLAassistant is a plain User account (no [bot] suffix), so the bot check misses it.
+# Nico 2026-12-11 (DM) and again 2026-12-15 (#347 msg 18181): nothing to sign,
+# ignore the CLA bot spam on ChainSafe repos.
+IGNORED_COMMENT_AUTHORS = (
+    ("chainsafe/", "claassistant"),
+)
+
+
+def is_ignored_comment_author(repo: str, login: str) -> bool:
+    repo_l = (repo or "").lower()
+    login_l = (login or "").lower()
+    return any(repo_l.startswith(prefix) and login_l == who for prefix, who in IGNORED_COMMENT_AUTHORS)
+
 
 def fetch_pr_author(repo: str, number: int) -> str:
     key = f"{repo}#{number}"
@@ -720,7 +734,7 @@ def main() -> int:
             cid = int(c["id"])
             max_review = max(max_review, cid)
             author = (c.get("user") or {}).get("login", "")
-            if author.lower() == OWNER_SELF:
+            if author.lower() == OWNER_SELF or is_ignored_comment_author(repo, author):
                 continue
 
             item = checklist["items"].get(str(cid))
@@ -751,7 +765,7 @@ def main() -> int:
             cid = int(c["id"])
             max_issue = max(max_issue, cid)
             author = (c.get("user") or {}).get("login", "")
-            if author.lower() == OWNER_SELF:
+            if author.lower() == OWNER_SELF or is_ignored_comment_author(repo, author):
                 continue
 
             item = checklist["items"].get(str(cid))
@@ -782,7 +796,7 @@ def main() -> int:
             cid = int(c["id"])
             max_review_body = max(max_review_body, cid)
             author = (c.get("user") or {}).get("login", "")
-            if author.lower() == OWNER_SELF:
+            if author.lower() == OWNER_SELF or is_ignored_comment_author(repo, author):
                 continue
 
             item = checklist["items"].get(str(cid))

@@ -96,6 +96,8 @@ Name the uncovered path/assertion or distinct implementation-layer regression va
 
 ## Spec-Change Evidence
 
+**Spec-reference anchor gate (Lodestar):** Before rewriting or moving a spec-quoted comment or anchored code, check the literal text and source path in `specrefs/`. Preserve registered `search:` anchors when the mapping still holds; if a mapping genuinely changes, update the corresponding reference with the code. Run the repo-pinned `ethspecify check --path=specrefs` from the exact task worktree using the same invocation as CI. Report this check separately from lint and runtime/spec-vector results: all can pass except the reference check when a matching line disappears.
+
 For changes exercised by upstream spec fixtures, record the following in the task's tracker **while generating/installing fixtures and running tests**, before claiming spec compatibility:
 
 1. Read the closest existing fork migration or implementation pattern first; record the reference and keep the change scoped to the requested behavior.
