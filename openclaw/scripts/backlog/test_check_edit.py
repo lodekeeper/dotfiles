@@ -61,6 +61,17 @@ class CheckEditTests(unittest.TestCase):
     def test_unrelated_guard_cannot_replace_original(self):
         self.assertFalse(self.pair(BANNER + TASK, "> DO NOT ACT ON THIS FILE\n" + TASK)["ok"])
 
+    def test_dropped_backlog_title_is_rejected(self):
+        result = self.pair("# BACKLOG\n\n" + BANNER + TASK, BANNER + TASK)
+        self.assertFalse(result["ok"])
+        self.assertTrue(result["missingTitle"])
+        self.assertEqual(result["missingGuardLines"], 0)
+
+    def test_kept_or_absent_backlog_title_passes(self):
+        self.assertTrue(self.pair("# BACKLOG\n" + TASK, "# BACKLOG\n\n" + TASK.replace("In progress", "Done"))["ok"])
+        self.assertTrue(self.pair(TASK, TASK)["ok"])
+        self.assertFalse(self.pair("# BACKLOG\n" + TASK, "# BACKLOG archive\n" + TASK)["ok"])
+
     def test_same_path_symlink_and_hardlink_are_rejected(self):
         self.before.write_text(BANNER, encoding="utf-8")
         self.after.symlink_to(self.before)

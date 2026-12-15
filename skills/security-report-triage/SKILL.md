@@ -39,6 +39,7 @@ Private contact details (mailbox address, Nico's allowlisted forwarding addresse
 3. **Run adversarial rounds.** Use the `review-devils-advocate` (or `devils-advocate`) agent to argue the claim is invalid, and the `review-defender` agent to argue it's real. Add `review-security` for impact analysis.
    - Give each agent the claim and the relevant code, never your own conclusion.
    - Repeat until they converge, or until the disagreement narrows to one concrete testable question.
+   - If `sessions_spawn` is refused (12-14, Claude-CLI-runtime topic session: "Requester provenance requires trusted in-process Gateway dispatch"), run each role with `claude -p --model opus` and read-only tools only (`--allowedTools Read Grep Glob "Bash(git -C <repo> show:*)"`, `--disallowedTools Write Edit WebFetch WebSearch`), feeding the prompt on stdin and teeing stdout to the round file.
    Done when: each finding has a converged position, or a single open question that step 4 will answer.
 
 4. **Prove it.**

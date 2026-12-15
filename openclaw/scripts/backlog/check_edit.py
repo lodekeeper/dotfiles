@@ -9,6 +9,8 @@ from pathlib import Path
 
 from list_statuses import CORRUPTION_GUARD_MARKERS
 
+BACKLOG_TITLE = "# BACKLOG"
+
 
 def guard_lines(text: str) -> Counter[str]:
     return Counter(
@@ -17,20 +19,29 @@ def guard_lines(text: str) -> Counter[str]:
     )
 
 
+def has_title(text: str) -> bool:
+    return any(line.rstrip() == BACKLOG_TITLE for line in text.splitlines())
+
+
 def check_edit(before: Path, after: Path) -> dict:
     try:
         if not before.is_file() or not after.is_file():
             raise ValueError("Both inputs must be existing regular files")
         if before.samefile(after):
             raise ValueError("Before and after must be distinct files, not aliases")
-        original = guard_lines(before.read_text(encoding="utf-8"))
-        candidate = guard_lines(after.read_text(encoding="utf-8"))
+        before_text = before.read_text(encoding="utf-8")
+        after_text = after.read_text(encoding="utf-8")
     except (OSError, UnicodeError, ValueError) as exc:
         return {"ok": False, "error": str(exc)}
 
+    original = guard_lines(before_text)
+    candidate = guard_lines(after_text)
     missing = original - candidate
+    # AGENTS.md: keep the `# BACKLOG` title in the live backlog (presence only, not position).
+    title_lost = has_title(before_text) and not has_title(after_text)
     return {
-        "ok": not missing,
+        "ok": not missing and not title_lost,
+        "missingTitle": title_lost,
         "beforeGuardLines": original.total(),
         "afterGuardLines": candidate.total(),
         "missingGuardLines": missing.total(),
@@ -52,6 +63,8 @@ def main() -> int:
         print(json.dumps(result, sort_keys=True))
     elif "error" in result:
         print(f"Backlog edit check failed: {result['error']}")
+    elif result.get("missingTitle"):
+        print(f"Backlog edit rejected: the '{BACKLOG_TITLE}' title line was removed")
     elif result["ok"]:
         print(f"Recovery-warning preservation passed ({result['beforeGuardLines']} original guard lines)")
     else:
