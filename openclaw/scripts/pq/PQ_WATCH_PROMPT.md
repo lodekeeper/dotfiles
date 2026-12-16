@@ -20,6 +20,7 @@ This run started because `scripts/pq/pq_devnet_watch.py` found a delta (appended
 2. Work out the **current and next devnet**, the Lodestar branch each requires, and the deadline if one is stated ("images ready tomorrow", "rolling out at ...").
 3. For each signal, decide one of:
    - **A. Lodestar must change** (missing spec change, config/param, constant, telemetry field, protocol parameter, a fix the devnet needs, a cherry-pick of a merged `unstable` fix) → go to step 4.
+   - **B0. `image published for watcher-triggered build`** (fires once when a build recorded in `actions.jsonl` has all three tags): check the arch tags' push dates. If `reported.json` already marks that sha verified, reply `NO_REPLY`. Otherwise post one line closing the loop.
    - **B. Image is stale or missing** for the branch the devnet runs → check the builder runs for that ref. If none is running and none succeeded for the head sha, run `panda build lodestar --ref <branch>` **once per sha** (record it in `memory/pq-devnet-watch/actions.jsonl`). Later runs verify that both arch tags exist for the sha.
    - **C. Lodestar is behind on a rollout** (devnet moving to a new branch or image, other clients reported ready, ours missing) → report with the deadline and what's missing.
    - **D. Informational / research discussion** → nothing. Log it only.

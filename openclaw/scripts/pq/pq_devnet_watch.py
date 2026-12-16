@@ -134,6 +134,24 @@ def branch_commit_date(sha):
         return None
 
 
+def triggered_builds():
+    """(branch, sha[:12]) of the image builds this watcher triggered, from actions.jsonl."""
+    out = set()
+    try:
+        with open(os.path.join(LIVE_DIR, "actions.jsonl")) as f:
+            for line in f:
+                try:
+                    d = json.loads(line)
+                except ValueError:
+                    continue
+                m = re.search(r"panda build lodestar --ref (\S+)", d.get("action", ""))
+                if m and d.get("sha"):
+                    out.add((m.group(1), d["sha"][:12]))
+    except FileNotFoundError:
+        pass
+    return out
+
+
 def stale_images(heads, prev_heads, prev_img_ok, errors):
     """Return (issues, img_ok). Only inspects branches whose head moved since last run or
     that were not yet confirmed built (img_ok tracks branch -> sha confirmed)."""
@@ -155,12 +173,16 @@ def stale_images(heads, prev_heads, prev_img_ok, errors):
         except Exception as e:  # noqa: BLE001
             errors.append(f"docker hub: {e}")
             return issues, img_ok
+    triggered = triggered_builds()
     for b in todo:
         sha7 = heads[b][:7]
         want = [f"{b}-{sha7}", f"{b}-linux-amd64-{sha7}", f"{b}-linux-arm64-{sha7}"]
         missing = [t for t in want if t not in tags]
         if not missing:
             img_ok[b] = heads[b]
+            # Once, when a build this watcher triggered is published: closes the loop it promised
+            if (b, heads[b][:12]) in triggered:
+                issues.append(f"image published for watcher-triggered build ChainSafe/lodestar@{b} {sha7}: {', '.join(want)}")
             continue
         # Only care about branches pushed recently (active devnet work), and after a grace period.
         d = branch_commit_date(heads[b])
