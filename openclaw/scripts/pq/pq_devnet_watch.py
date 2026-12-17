@@ -42,12 +42,16 @@ from datetime import datetime, timedelta, timezone
 ARCHIVE = os.path.expanduser("~/ethereum-repos/eth-rnd-archive")
 ARCHIVE_REF = "refs/remotes/origin/master"
 PQ_CHANNELS = ("pq-cl", "pq-networking", "pq-general", "pq-el")
+# Non-PQ channels where devnet launches/deadlines get announced (orb-devnet-0 launched in #interop,
+# 2026-12-17 00:57Z, and two runs missed it). Only messages naming a PQ devnet are kept.
+X_CHANNELS = ("interop-",)
+X_CHANNEL_RE = re.compile(r"orb[- ]?devnet|pq-devnet|pq[- ]orbit|pq[- ]gasper", re.I)
 # Devnet operators / client-facing people whose every pq-cl message counts as strong.
 STRONG_AUTHORS = {"barnabasbusa", "samcm", "parithosh", "pk910"}
 STRONG_RE = re.compile(
     r"lodestar|chainsafe|nflaig|nc1234|ensi|<@&\d+>|all (cls|clients|client teams)|client teams|"
     r"(images?|branch(es)?) (ready|building|updated|needed|missing)|need(ed)? client images|"
-    r"pq-devnet-\d+[-\w]*|rolling out|roll(ing)? out|shutting down devnet|launch(ing)? (devnet|pq)|"
+    r"pq-devnet-\d+[-\w]*|orb[- ]?devnet[- ]?\d*|rolling out|roll(ing)? out|shutting down devnet|launch(ing)? (devnet|pq)|"
     r"upstream(ed)? for|please (update|rebuild)|can we (still )?expect",
     re.I,
 )
@@ -236,7 +240,8 @@ def archive_messages(prev_commit, since_ts, errors, skip=None):
             parent = m.get("parent") or ""
             chan = parent or top
             if not (chan.startswith(PQ_CHANNELS) or top.startswith(PQ_CHANNELS)):
-                continue
+                if not (top.startswith(X_CHANNELS) and X_CHANNEL_RE.search(m.get("content") or "")):
+                    continue
             ts = m.get("created_at") or ""
             if since_ts and ts <= since_ts:
                 continue

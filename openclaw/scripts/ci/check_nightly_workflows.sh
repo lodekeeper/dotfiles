@@ -24,8 +24,9 @@
 # benchmark.yml compares one sample against one baseline sample, so single benches
 # trip the threshold on unchanged code most nights. A red benchmark run is only
 # reported when a regressed bench (a "!" line) also regressed in the previous
-# scheduled run, when 3+ benches regressed at once, or when the run failed without
-# any regressed bench (build/infra failure). Other red runs are skipped silently.
+# scheduled run, or when 3+ benches regressed at once. Any hard failure is always
+# reported (Nico 2026-12-17): only a run whose sole failure is the threshold check
+# can be skipped, see bench_hard_failure. Other red runs are skipped silently.
 #
 # Usage:
 #   check_nightly_workflows.sh            # detect; prints NO_NEW_FAILURES or ===FAILURE=== blocks
@@ -130,16 +131,50 @@ fi
 # ---- detect mode -----------------------------------------------------------
 new_failures=0
 
-# Names of the benches a benchmark run flagged as regressed, one per line
-bench_failures() {
+# Job log of a benchmark run without timestamps and colors
+bench_log() {
   local job
   job="$(gh api "repos/$REPO/actions/runs/$1/jobs" --jq '.jobs[0].id' 2>/dev/null)"
   [ -z "$job" ] || [ "$job" = "null" ] && return 0
   gh api "repos/$REPO/actions/jobs/$job/logs" 2>/dev/null \
-    | sed -E 's/^[0-9T:.Z-]+ //; s/\x1b\[[0-9;]*m//g' \
-    | grep -aE '^\s*! ' \
+    | sed -E 's/^[0-9T:.Z-]+ //; s/\x1b\[[0-9;]*m//g'
+}
+
+# Names of the benches a benchmark log (stdin) flagged as regressed, one per line
+bench_failures() {
+  grep -aE '^\s*! ' \
     | sed -E 's/^\s*! //; s/ {2,}[0-9.]+ ops\/s.*$//' \
     | sort -u
+}
+
+# "<file>: <error>" of each bench file that errored instead of running, from the
+# "N benchmark(s) failed:" list of a benchmark log (stdin), one per line
+bench_suite_errors() {
+  grep -aE '^\s*✖ [^ ]+\.test\.[cm]?[jt]s: ' \
+    | sed -E 's/^\s*✖ //' | cut -c1-240 \
+    | sort -u
+}
+
+# Why a red benchmark run is more than threshold noise, or nothing when its only
+# failure is the threshold check of the main run. The log is on stdin, the run
+# conclusion and failed steps are $1 and $2. The main run's "N failed" counts the
+# benches over the threshold, so any other failure shows up as a mismatch.
+bench_hard_failure() {
+  local conclusion="$1" steps="$2" log summary_line failed flagged
+  log="$(cat)"
+  if [ "$conclusion" != "failure" ]; then echo "conclusion $conclusion"; return; fi
+  if [ "$steps" != "Run benchmarks" ]; then echo "failed step(s): ${steps:-<none>}"; return; fi
+  if grep -qaE 'heap out of memory|FATAL ERROR|Segmentation fault|SIGKILL|SIGABRT|SIGSEGV|exit code (134|137|139)' <<< "$log"; then
+    echo "crash or OOM in the log"; return
+  fi
+  if ! grep -qa 'Error processing benchmark files. Performance regression' <<< "$log"; then
+    echo "failed without the threshold error"; return
+  fi
+  summary_line="$(grep -naE '^\s*[0-9]+ passing$' <<< "$log" | head -n 1 | cut -d: -f1)"
+  if [ -z "$summary_line" ]; then echo "main run never reached its summary"; return; fi
+  failed="$(sed -n "$((summary_line + 1))p" <<< "$log" | grep -oE '^\s*[0-9]+ failed$' | grep -oE '[0-9]+')"
+  flagged="$(head -n "$summary_line" <<< "$log" | bench_failures | grep -c .)"
+  if [ "${failed:-?}" != "$flagged" ]; then echo "${failed:-?} failed but $flagged over the threshold"; fi
 }
 
 for wf in "${WF_ORDER[@]}"; do
@@ -171,25 +206,31 @@ for wf in "${WF_ORDER[@]}"; do
   created_at="$(echo "$run_json" | jq -r '.created_at')"
   html_url="$(echo "$run_json" | jq -r '.html_url')"
 
-  bench_regressed=""; bench_repeated=""; bench_prev_run=""
+  # Failed step names (first failed job) + a short error excerpt for the TL;DR.
+  failed_steps="$(gh api "repos/$REPO/actions/runs/$run_id/jobs" \
+    --jq '[.jobs[] | select(.conclusion=="failure") | .steps[]? | select(.conclusion=="failure") | .name] | unique | join(", ")' 2>/dev/null)"
+
+  bench_regressed=""; bench_repeated=""; bench_prev_run=""; bench_errors=""; bench_hard=""
   if [ "$wf" = "benchmark.yml" ]; then
-    bench_regressed="$(bench_failures "$run_id")"
+    bench_run_log="$(bench_log "$run_id")"
+    bench_regressed="$(bench_failures <<< "$bench_run_log")"
+    bench_errors="$(bench_suite_errors <<< "$bench_run_log")"
+    bench_hard="$(bench_hard_failure "$conclusion" "$failed_steps" <<< "$bench_run_log")"
     if [ -n "$bench_regressed" ]; then
       bench_prev_run="$(gh api "repos/$REPO/actions/workflows/$wf/runs?branch=$BRANCH&per_page=20" \
         --jq '[.workflow_runs[] | select(.event=="schedule" and .status=="completed" and .head_branch=="'"$BRANCH"'")]
               | sort_by(.created_at) | .[-2].id // empty' 2>/dev/null)"
       bench_prev=""
-      [ -n "$bench_prev_run" ] && bench_prev="$(bench_failures "$bench_prev_run")"
+      [ -n "$bench_prev_run" ] && bench_prev="$(bench_log "$bench_prev_run" | bench_failures)"
       bench_repeated="$(comm -12 <(printf '%s\n' "$bench_regressed") <(printf '%s\n' "$bench_prev") | grep -v '^$' || true)"
-      if [ -z "$bench_repeated" ] && [ "$(grep -c . <<< "$bench_regressed")" -lt 3 ]; then
+      # Hard failures are never runner noise, so they are always reported
+      if [ -z "$bench_errors" ] && [ -z "$bench_hard" ] && [ -z "$bench_repeated" ] \
+        && [ "$(grep -c . <<< "$bench_regressed")" -lt 3 ]; then
         continue
       fi
     fi
   fi
 
-  # Failed step names (first failed job) + a short error excerpt for the TL;DR.
-  failed_steps="$(gh api "repos/$REPO/actions/runs/$run_id/jobs" \
-    --jq '[.jobs[] | select(.conclusion=="failure") | .steps[]? | select(.conclusion=="failure") | .name] | unique | join(", ")' 2>/dev/null)"
   failed_jobs="$(gh api "repos/$REPO/actions/runs/$run_id/jobs?per_page=100" \
     --jq '[.jobs[] | select(.conclusion=="failure" or .conclusion=="timed_out") | .name] | join(", ")' 2>/dev/null)"
   first_failed_job="$(gh api "repos/$REPO/actions/runs/$run_id/jobs" \
@@ -216,6 +257,12 @@ for wf in "${WF_ORDER[@]}"; do
     printf 'bench_regressed: %s\n' "$(paste -sd ';' <<< "$bench_regressed")"
     printf 'bench_repeated_from_previous_run: %s\n' "$(paste -sd ';' <<< "${bench_repeated:-}")"
     printf 'bench_previous_run_id: %s\n' "${bench_prev_run:-<none>}"
+  fi
+  if [ -n "$bench_errors" ]; then
+    printf 'bench_suite_errors: %s\n' "$(paste -sd ';' <<< "$bench_errors")"
+  fi
+  if [ -n "$bench_hard" ]; then
+    printf 'bench_hard_failure: %s\n' "$bench_hard"
   fi
   printf 'log_excerpt:\n%s\n' "${log_excerpt:-<none captured>}"
   printf '===END===\n'
