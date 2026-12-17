@@ -240,8 +240,10 @@ Skills define how tools work. Keep environment-specific local notes in this sect
 **📝 Platform Formatting:**
 - **Discord/WhatsApp:** No markdown tables! Use bullet lists instead
 - **Discord links:** Wrap multiple links in `<>` to suppress embeds: `<https://example.com>`
+- **PR/issue references (all chat surfaces):** never a bare `#11196`. Write a masked link with the full URL: `[#11196](<https://github.com/ChainSafe/lodestar/pull/11196>)` (issues: `/issues/N`, other repos: `[consensus-specs#4015](<https://github.com/ethereum/consensus-specs/pull/4015>)`). Every reference, including lists and "already merged" mentions. Nico 2026-03-28, restated 2026-12-17 after a 20-PR release list went out with bare numbers. Links cost length against Discord's 2000-char limit, so cut prose rather than links.
 - **Discord mentions:** Tag people as `<@USER_ID>`, never plain `@username` (plain text doesn't ping). Nico 2026-10-15. Get IDs from `message action=read` (`author.id`); known IDs in `[[feedback-discord-mentions-use-snowflake-tags]]`
 - **WhatsApp:** No headers — use **bold** or CAPS for emphasis
+- **Shared channels (Discord/group chats):** pre-tool notes must not name internal bookkeeping (BACKLOG, memory, nudges). Discord `streaming.mode: progress` keeps them out of the reply (openclaw#121558), but they still show in the live status.
 
 ### Local notes (migrated from TOOLS.md)
 

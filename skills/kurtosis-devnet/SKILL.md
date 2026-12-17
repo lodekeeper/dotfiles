@@ -178,6 +178,9 @@ network_params:
 ```
 Unscheduled forks use `18446744073709551615` (the default for `gloas_fork_epoch`/`heze_fork_epoch`). The default genesis generator (6.2.1) supports Gloas; if you pin `ethereum_genesis_generator_params.image`, use ≥ 6.0.1 — older images silently build a Fulu genesis.
 
+### Slot-Precise Outages (e.g. a missed first fork slot)
+`kurtosis service stop` can take about a slot to take effect, so a proposal you meant to miss may still go out. For a slot-precise outage, find the slot's proposer ahead of time (`/eth/v1/validator/duties/proposer/<next epoch>`), map its pubkey to a VC via the keymanager `/eth/v1/keystores` list, then `docker pause` that exact container just before the slot and `docker unpause` it afterwards. Match the container by its name prefix `<service>--` plus the `com.kurtosistech.enclave-id` label. When scripting, take the enclave UUID with `awk '/^UUID:/{print $2; exit}'`: `kurtosis enclave inspect` prints a second line beginning with `UUID` (a table header).
+
 ### Nodes Without Validators (Observer Nodes)
 ```yaml
 - cl_type: lodestar

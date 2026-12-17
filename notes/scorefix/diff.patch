@@ -1,0 +1,69 @@
+diff --git a/packages/beacon-node/src/network/reqresp/score.ts b/packages/beacon-node/src/network/reqresp/score.ts
+index 0fcd295052..1b0d36b65c 100644
+--- a/packages/beacon-node/src/network/reqresp/score.ts
++++ b/packages/beacon-node/src/network/reqresp/score.ts
+@@ -57,11 +57,17 @@ export function onOutgoingReqRespError(e: RequestError, method: ReqRespMethod):
+         case ReqRespMethod.Status:
+         case ReqRespMethod.Metadata:
+           return PeerAction.LowToleranceError;
++        // RESP_TIMEOUT bounds the whole response. A by-range response is a full batch of blocks or
++        // envelopes, and when those are large (e.g. post-quantum blocks of ~0.5 MB each) an honest
++        // peer with a busy or capped uplink can't stream it in time. That is congestion, not
++        // misbehavior, so penalize leniently like dial errors, otherwise range sync disconnects its
++        // own peer set. A peer that never answers still accumulates penalty and is eventually evicted.
+         case ReqRespMethod.BeaconBlocksByRange:
++        case ReqRespMethod.ExecutionPayloadEnvelopesByRange:
++          return PeerAction.HighToleranceError;
+         case ReqRespMethod.BeaconBlocksByRoot:
+         case ReqRespMethod.BeaconBlocksByHead:
+         case ReqRespMethod.ExecutionPayloadEnvelopesByRoot:
+-        case ReqRespMethod.ExecutionPayloadEnvelopesByRange:
+           return PeerAction.MidToleranceError;
+         default:
+           return null;
+diff --git a/packages/beacon-node/test/unit/network/reqresp/score.test.ts b/packages/beacon-node/test/unit/network/reqresp/score.test.ts
+index da216c3e67..a91c77e954 100644
+--- a/packages/beacon-node/test/unit/network/reqresp/score.test.ts
++++ b/packages/beacon-node/test/unit/network/reqresp/score.test.ts
+@@ -13,6 +13,7 @@ describe("beacon-node / network / reqresp / score / onOutgoingReqRespError", ()
+   const dialTimeout = (): RequestError => new RequestError({code: RequestErrorCode.DIAL_TIMEOUT});
+   const dialError = (innerMessage: string): RequestError =>
+     new RequestError({code: RequestErrorCode.DIAL_ERROR, error: new Error(innerMessage)});
++  const respTimeout = (): RequestError => new RequestError({code: RequestErrorCode.RESP_TIMEOUT});
+ 
+   const testCases: {id: string; method: ReqRespMethod; error: RequestError; expected: PeerAction | null}[] = [
+     // Dial timeouts are dominated by transient network congestion, not misbehavior, so every method
+@@ -83,6 +84,33 @@ describe("beacon-node / network / reqresp / score / onOutgoingReqRespError", ()
+       error: dialTimeout(),
+       expected: PeerAction.HighToleranceError,
+     },
++    // A by-range response is a whole batch, so with large blocks an honest peer on a busy uplink can
++    // miss RESP_TIMEOUT. Range sync must not disconnect its own peers for that.
++    {
++      id: "BeaconBlocksByRange RESP_TIMEOUT -> HighToleranceError",
++      method: ReqRespMethod.BeaconBlocksByRange,
++      error: respTimeout(),
++      expected: PeerAction.HighToleranceError,
++    },
++    {
++      id: "ExecutionPayloadEnvelopesByRange RESP_TIMEOUT -> HighToleranceError",
++      method: ReqRespMethod.ExecutionPayloadEnvelopesByRange,
++      error: respTimeout(),
++      expected: PeerAction.HighToleranceError,
++    },
++    // By-root/by-head responses are small, a timeout there is a stronger signal of an unresponsive peer
++    {
++      id: "BeaconBlocksByRoot RESP_TIMEOUT -> MidToleranceError",
++      method: ReqRespMethod.BeaconBlocksByRoot,
++      error: respTimeout(),
++      expected: PeerAction.MidToleranceError,
++    },
++    {
++      id: "Status RESP_TIMEOUT -> LowToleranceError",
++      method: ReqRespMethod.Status,
++      error: respTimeout(),
++      expected: PeerAction.LowToleranceError,
++    },
+   ];
+ 
+   for (const {id, method, error, expected} of testCases) {

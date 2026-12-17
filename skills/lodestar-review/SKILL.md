@@ -21,6 +21,10 @@ Multi-persona review system for ChainSafe/lodestar PRs. Each reviewer has a narr
 
 Models as configured in `openclaw.json` (2026-12-13, Nico: most GPT reviewers on Astra; Astra reviewers fall back to `openai/gpt-6.2-sol`, Sol reviewers to `gpt-6.1-sol`). All reviewers inherit the global `xhigh` thinking.
 
+> ⚠️ **`review-security` on Astra may refuse** (2026-12-17, #11076: twice declined "vulnerability discovery" and wrote a coverage-only artifact). Read the artifact, not the announce. If it declined, re-spawn with `agentId: "review-security", model: "anthropic/claude-opus-5-5"` and frame it as robustness of validation/peer handling against untrusted input; Opus did the full review.
+>
+> **Spawn cap:** a session can hold 5 active children (`maxChildrenPerAgent`). For two PRs at once, spawn the rest as slots free, or run persona task files through `codex exec -C <worktree>` in the background. Writing each reviewer's full task to `notes/review-reports/inputs/pr-<N>-<agent>.task.md` and spawning with "read this file" keeps spawn calls small.
+
 > ⚠️ **Always pass the Agent ID as `agentId` in `sessions_spawn`.** Omitting it routes to your default model
 > instead of the reviewer's configured model. This is a mandatory field, not optional.
 
