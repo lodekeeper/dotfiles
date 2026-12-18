@@ -425,3 +425,18 @@ print("OK: displaced recovery guards retain refusal and explicit-audit CLI behav
 print("OK: bold/plain status labels preserve ##/### tasks and CLI filter results (24 cases)")
 print("OK: pause-prefixed status classification, raw output and guarded CLI behavior (64 cases)")
 print("OK: inline Source status classification/CLI (24 cases), explicit overrides (24), near-misses (24)")
+
+
+# An open heading icon (🔄/⏳) keeps the task open even if Status records a finished sub-step.
+for icon in ("🔄", "⏳"):
+    for label in ("**Status:**", "Status:"):
+        block = f"### {icon} 🟡 Open task\n- {label} ✅ APPROVED; follow-up pending\n"
+        parsed = module.parse_backlog(block)
+        assert len(parsed) == 1, (block, parsed)
+        assert not module.is_done(parsed[0]), (block, parsed[0])
+        assert module.is_actionable(parsed[0]), (block, parsed[0])
+        awaiting = module.parse_backlog(f"### {icon} 🟡 Open task\n- {label} Awaiting Nico\n")
+        assert not module.is_done(awaiting[0]) and not module.is_actionable(awaiting[0]), awaiting
+# A ✅ heading still wins, and a plain priority heading still honours a ✅ Status.
+assert module.is_done(module.parse_backlog("### ✅ 🔄 Task\n- Status: in progress\n")[0])
+assert module.is_done(module.parse_backlog("### 🟡 Task\n- Status: ✅ Done\n")[0])

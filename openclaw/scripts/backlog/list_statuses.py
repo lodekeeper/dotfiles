@@ -11,6 +11,10 @@ from typing import Iterable
 
 DEFAULT_BACKLOG = Path("/home/openclaw/.openclaw/workspace/BACKLOG.md")
 DONE_PREFIXES = ("✅",)
+# An explicit open heading icon wins over a ✅-prefixed Status line: entries
+# often record a finished sub-step in Status ("✅ APPROVED ...") while the
+# task still has follow-ups (missed zapi v5.0.1 trigger, 2026-12-18).
+OPEN_HEADING_PREFIXES = ("🔄", "⏳")
 NON_ACTIONABLE_STATUS_PREFIXES = (
     "blocked",
     "passive",
@@ -97,6 +101,8 @@ def is_done(task: TaskBlock) -> bool:
     icon = task.heading.lstrip("#").strip().split(" ", 1)[0]
     if icon.startswith(DONE_PREFIXES):
         return True
+    if icon.startswith(OPEN_HEADING_PREFIXES):
+        return False
     if task.status is None:
         return False
     status = task.status.strip()
