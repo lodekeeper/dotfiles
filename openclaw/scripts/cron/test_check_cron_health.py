@@ -66,6 +66,48 @@ class CronHealthCliTests(unittest.TestCase):
             },
         }]}))
 
+    def test_detached_qmd_requires_completion_before_recovery(self):
+        key = 'virtual:nightly-memory-qmd-index-health'
+        self.jobs.write_text(json.dumps({'jobs': [{
+            'id': 'nightly', 'name': 'nightly-memory-consolidation', 'enabled': True,
+            'state': {'lastRunAtMs': 3600000, 'lastStatus': 'ok'},
+        }]}))
+        probe = self.root / 'scripts/memory/check_qmd_embedding_completeness.py'
+        probe.parent.mkdir(parents=True)
+        probe.write_text('from pathlib import Path\nPath("checked").touch()\n')
+        log = self.root / 'memory/memory-cycle-1970-01-01.log'
+        log.parent.mkdir()
+        complete = '[1970-01-01T01:50:00Z] Nightly memory cycle complete\n'
+
+        def check(expected):
+            result = self.run_cli()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(expected, result.stdout)
+            return json.loads(self.state.read_text())['activeFailures']
+
+        for prior in ({}, {key: {'id': key, 'name': 'qmd', 'signature': 'previous'}}):
+            for case in ('missing', 'unreadable', 'pending', 'stale'):
+                with self.subTest(case=case, prior=bool(prior)):
+                    self.state.write_text(json.dumps({'activeFailures': prior}))
+                    if case == 'unreadable':
+                        log.mkdir()  # read_text raises OSError even under root
+                    elif case == 'pending':
+                        log.rmdir()
+                        log.write_text('Step 4: embedding\n')
+                    elif case == 'stale':
+                        log.write_text(complete.replace('01:50', '00:30'))
+                    self.assertEqual(check('NO_REPLY'), prior)
+                    self.assertFalse((self.root / 'checked').exists())
+            log.unlink()
+
+        log.write_text('QMD_EMBEDDING_INCOMPLETE: 10 hashes\n' + complete)
+        failure = check('detected 1 failing job')
+        self.assertIn(key, failure)
+        self.assertEqual(check('NO_REPLY'), failure)
+        log.write_text(complete)
+        self.assertEqual(check('Recovered since last check: 1'), {})
+        self.assertEqual(check('NO_REPLY'), {})
+
     def check_non_operational_args(self, args, expected_code, existing_state):
         if existing_state:
             # A completed check would consume this pending recovery transition.

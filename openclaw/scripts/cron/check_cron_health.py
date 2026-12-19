@@ -474,8 +474,8 @@ def check_qmd_embedding_completeness():
     )
 
 
-def check_nightly_memory_qmd_health(job, now):
-    """Return a virtual failure when the latest memory-cycle log contains QMD index errors."""
+def check_nightly_memory_qmd_health(job, now, previous=None):
+    """Keep the last QMD failure until the detached embed phase finishes."""
     if job.get('name') != NIGHTLY_MEMORY_JOB_NAME:
         return None
 
@@ -483,21 +483,20 @@ def check_nightly_memory_qmd_health(job, now):
     last_run_ms = st.get('lastRunAtMs') or int(time.time() * 1000)
     run_date = ms_to_utc_date(last_run_ms)
     log_path = WORKSPACE_PATH / 'memory' / f'memory-cycle-{run_date}.log'
-    if not log_path.exists():
-        return None
-
+    # The cron can succeed before QMD verification finishes. Missing or stale
+    # evidence is not a recovery; reuse the signature to avoid another alert.
     try:
         log_text = log_path.read_text(encoding='utf-8', errors='replace')
     except OSError:
-        return None
+        return previous
 
     complete_matches = list(NIGHTLY_MEMORY_COMPLETE_RE.finditer(log_text))
     if not complete_matches:
-        return None
+        return previous
 
     completion_ms = parse_utc_log_timestamp(complete_matches[-1].group('ts'))
     if completion_ms < int(last_run_ms) - (5 * 60 * 1000):
-        return None
+        return previous
 
     completeness_failure = check_qmd_embedding_completeness()
     if completeness_failure is not None:
@@ -693,12 +692,12 @@ def main(argv=None):
         if prev is None or prev.get('signature') != sig:
             new_alerts.append(info)
 
+    prev = active_failures.get(NIGHTLY_MEMORY_QMD_JOB_ID)
     for job in jobs:
-        qmd_failure = check_nightly_memory_qmd_health(job, now)
+        qmd_failure = check_nightly_memory_qmd_health(job, now, prev)
         if qmd_failure is None:
             continue
         current[NIGHTLY_MEMORY_QMD_JOB_ID] = qmd_failure
-        prev = active_failures.get(NIGHTLY_MEMORY_QMD_JOB_ID)
         if prev is None or prev.get('signature') != qmd_failure.get('signature'):
             new_alerts.append(qmd_failure)
         break
