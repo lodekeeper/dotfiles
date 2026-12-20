@@ -178,6 +178,12 @@ For a test job that times out after reporting failures, inspect the saved log lo
 
 When an authorized fix changes diagnostics for large byte arrays, preserve the original comparison semantics. Check equal input, a same-length mismatch and a length-only mismatch (one input is a prefix). On failure, verify the message stays bounded as input size grows and reports both lengths plus the first differing offset or end-of-input, with at most a short context window. A faster failure is still a failure; verify later suites separately rather than counting them as executed.
 
+### Known-Issue Filters
+
+Before proposing a known-issue filter that downgrades a CI or interop failure, pin the workflow/harness revision, run/attempt and matrix cell, and state what positively identifies the known issue. Replay the original artifact, then change one discriminator at a time: an unrelated error, missing or conflicting context, and reversed event order where timing is part of the explanation. If end-of-run and abort paths collect different evidence, exercise both. Label edited-log controls as synthetic, not incidents. If the causal predicate cannot be established from the available evidence, leave the failure unclassified.
+
+Assert both the per-failure classifications and the overall gate outcome: a correct match must not hide another failing assertion, and an overall red exit does not prove that the filter labeled each failure correctly. Record unmatched errors and unexecuted checks separately; a known-issue label is not a pass. This does not authorize applying a filter, changing a required check or rerunning CI.
+
 ## Code Style
 
 - **Formatter:** Biome (not Prettier/ESLint)
