@@ -1,0 +1,361 @@
+{
+  "pr": 10787,
+  "created": "2026-12-20T15:17:53Z",
+  "updated": "2026-12-20T18:01:09Z",
+  "findings": [
+    {
+      "id": "7b0c2c",
+      "file": "packages/beacon-node/src/api/impl/debug/index.ts",
+      "line": 179,
+      "severity": "nit",
+      "reviewer": "nazarhussain",
+      "body": "\ud83e\udd16 Nit: `toRootHex(blockRoot)` is now computed twice in this block and again at lines 189 and 206. A `blockRootHex` local, like the one in `blocks/index.ts`, would remove the repeats.",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4709751471",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10787,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4709751471"
+      },
+      "created": "2026-12-20T15:17:54Z",
+      "updated": "2026-12-20T15:17:54Z",
+      "needs_reverify": true,
+      "reverify": {
+        "events": [
+          {
+            "at": "2026-12-20T15:17:54Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10787,
+              "id": "4711243949",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4711243949",
+              "author": "erkancamli",
+              "in_reply_to_id": 4709751471
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          }
+        ],
+        "last_event_at": "2026-12-20T15:17:54Z"
+      }
+    },
+    {
+      "id": "0f9031",
+      "file": "packages/beacon-node/src/api/impl/debug/index.ts",
+      "line": 179,
+      "severity": "major",
+      "reviewer": "erkancamli",
+      "body": "Done in 90a350828d39: `blockRootHex` is computed once in `getDebugDataColumnSidecars` and used everywhere the hex root was recomputed, including the two existing uses.\n\n> This reply was drafted with AI assistance (Claude).",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4711243949",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10787,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4711243949"
+      },
+      "created": "2026-12-20T15:17:54Z",
+      "updated": "2026-12-20T15:17:54Z",
+      "matched_findings": [
+        "7b0c2c"
+      ]
+    },
+    {
+      "id": "f317cd",
+      "file": "packages/beacon-node/src/chain/chain.ts",
+      "line": 888,
+      "severity": "nit",
+      "reviewer": "chatgpt-codex-connector[bot]",
+      "body": "**<sub><sub>![P2 Badge](https://img.shields.io/badge/P2-yellow?style=flat)</sub></sub>  Validate the slot before returning a cached block**\n\nWhen resuming from an unfinalized state whose finalized epoch-start slot was skipped, fork choice's dummy node can have slot N while its root belongs to N-1. If that real block is present in `seenBlockInputCache` (for example, `publishBlockV2` caches re-published blocks before its already-known check), this path returns the N-1 block for `blocks/N` and `hea",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4714934746",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10787,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4714934746"
+      },
+      "created": "2026-12-20T15:17:54Z",
+      "updated": "2026-12-20T15:17:54Z",
+      "needs_reverify": true,
+      "reverify": {
+        "events": [
+          {
+            "at": "2026-12-20T15:17:54Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10787,
+              "id": "4721005566",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4721005566",
+              "author": "erkancamli",
+              "in_reply_to_id": 4714934746
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          }
+        ],
+        "last_event_at": "2026-12-20T15:17:54Z"
+      }
+    },
+    {
+      "id": "6b88a8",
+      "file": "packages/beacon-node/src/api/impl/beacon/blocks/utils.ts",
+      "line": 87,
+      "severity": "nit",
+      "reviewer": "chatgpt-codex-connector[bot]",
+      "body": "**<sub><sub>![P2 Badge](https://img.shields.io/badge/P2-yellow?style=flat)</sub></sub>  Exempt the latest checkpoint's still-unfinalized payload**\n\nWhen `slot === chain.forkChoice.getFinalizedBlock().slot` on Gloas, the beacon block is finalized but its own payload is not; `migrateExecutionPayloadEnvelopesFromHotToColdDb()` deliberately defers that payload until the next checkpoint (`chain/archiveStore/utils/archiveBlocks.ts:443-458`). If the head currently builds on the EMPTY variant while the ",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4717271853",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10787,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4717271853"
+      },
+      "created": "2026-12-20T15:17:54Z",
+      "updated": "2026-12-20T15:17:54Z",
+      "needs_reverify": true,
+      "reverify": {
+        "events": [
+          {
+            "at": "2026-12-20T15:17:54Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10787,
+              "id": "4721002673",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4721002673",
+              "author": "erkancamli",
+              "in_reply_to_id": 4717271853
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          }
+        ],
+        "last_event_at": "2026-12-20T15:17:54Z"
+      }
+    },
+    {
+      "id": "3e2d06",
+      "file": "packages/beacon-node/src/api/impl/beacon/blocks/utils.ts",
+      "line": 87,
+      "severity": "minor",
+      "reviewer": "erkancamli",
+      "body": "Agreed, the finalized block's own payload is still open, `migrateExecutionPayloadEnvelopesFromHotToColdDb` defers it to the next run for the same reason. Fixed in 3ddd2721295c: `isFinalizedPayloadOrphaned` returns false for `slot >= getFinalizedBlock().slot`, so the guards only apply to slots before the finalized block. New tests cover the finalized block's envelope with an EMPTY canonical variant, and both fail without the change.\n\n> This reply was drafted with AI assistance (Claude).",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4721002673",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10787,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4721002673"
+      },
+      "created": "2026-12-20T15:17:54Z",
+      "updated": "2026-12-20T15:17:54Z",
+      "matched_findings": [
+        "6b88a8"
+      ]
+    },
+    {
+      "id": "27e289",
+      "file": "packages/beacon-node/src/chain/chain.ts",
+      "line": 888,
+      "severity": "minor",
+      "reviewer": "erkancamli",
+      "body": "Addressed by @nflaig in 092e8231ff: the block input cache result now goes through the same `message.slot === slot` check as the hot db read.\n\n> This reply was drafted with AI assistance (Claude).",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4721005566",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10787,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4721005566"
+      },
+      "created": "2026-12-20T15:17:54Z",
+      "updated": "2026-12-20T15:17:54Z",
+      "matched_findings": [
+        "f317cd"
+      ]
+    },
+    {
+      "id": "58df1f",
+      "file": "packages/beacon-node/src/chain/chain.ts",
+      "line": 918,
+      "severity": "minor",
+      "reviewer": "lodekeeper",
+      "body": "\ud83d\udd34 **A finalized beacon block can have an orphaned FULL envelope**\n\nFor a Gloas block strictly before the finalized checkpoint, let the canonical variant be EMPTY while its FULL envelope is still in the hot DB. The new fallback correctly returns the beacon block here. But `getSignedExecutionPayloadEnvelope` then sets `payloadFinalized = true` and skips the FULL check. `getExecutionPayloadEnvelope` reads the hot DB before the archive, so it returns the orphan as finalized. The archiver only delete",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4981243660",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10787,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4981243660"
+      },
+      "created": "2026-12-20T15:17:54Z",
+      "updated": "2026-12-20T15:17:54Z",
+      "needs_reverify": true,
+      "reverify": {
+        "events": [
+          {
+            "at": "2026-12-20T15:17:54Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10787,
+              "id": "4981243678",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4981243678",
+              "author": "lodekeeper",
+              "in_reply_to_id": null
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          },
+          {
+            "at": "2026-12-20T15:17:54Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10787,
+              "id": "4987029881",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4987029881",
+              "author": "lodekeeper",
+              "in_reply_to_id": null
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          }
+        ],
+        "last_event_at": "2026-12-20T15:17:54Z"
+      }
+    },
+    {
+      "id": "5f5343",
+      "file": "packages/beacon-node/src/chain/chain.ts",
+      "line": 915,
+      "severity": "minor",
+      "reviewer": "lodekeeper",
+      "body": "\ud83d\udfe2 The reason to check the cache is useful; the code already shows the lookup order.\n```suggestion\n      // The block may still be awaiting DA reconstruction in the input cache\n```",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4981243678",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10787,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4981243678"
+      },
+      "created": "2026-12-20T15:17:54Z",
+      "updated": "2026-12-20T15:17:54Z",
+      "matched_findings": [
+        "58df1f"
+      ],
+      "needs_reverify": true,
+      "reverify": {
+        "events": [
+          {
+            "at": "2026-12-20T15:17:54Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10787,
+              "id": "4987029881",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4987029881",
+              "author": "lodekeeper",
+              "in_reply_to_id": null
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          }
+        ],
+        "last_event_at": "2026-12-20T15:17:54Z"
+      }
+    },
+    {
+      "id": "9597d4",
+      "file": "packages/beacon-node/src/chain/chain.ts",
+      "line": 925,
+      "severity": "minor",
+      "reviewer": "lodekeeper",
+      "body": "\ud83d\udfe2 I'd keep the reason for the second archive read and drop the speculative lock TODO.\n```suggestion\n    // The archiver may have moved the block while the hot DB read was in flight\n```",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4981243719",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10787,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4981243719"
+      },
+      "created": "2026-12-20T15:17:54Z",
+      "updated": "2026-12-20T15:17:54Z"
+    },
+    {
+      "id": "fdfa36",
+      "file": "packages/beacon-node/src/chain/chain.ts",
+      "line": 918,
+      "severity": "major",
+      "reviewer": "lodekeeper",
+      "body": "**The beacon block is finalized, but its orphaned columns and blobs aren't.**\n\nThis return now lets numeric-slot requests reach [getDebugDataColumnSidecars](https://github.com/ChainSafe/lodestar/blob/da9632de74c80f8dd34a10d654d55a94eceb60f5/packages/beacon-node/src/api/impl/debug/index.ts#L181-L204) and [getBlobs](https://github.com/ChainSafe/lodestar/blob/da9632de74c80f8dd34a10d654d55a94eceb60f5/packages/beacon-node/src/api/impl/beacon/blocks/index.ts#L1326-L1335) before archival. Both still in",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4987029881",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10787,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4987029881"
+      },
+      "created": "2026-12-20T15:17:54Z",
+      "updated": "2026-12-20T15:17:54Z",
+      "matched_findings": [
+        "58df1f",
+        "5f5343"
+      ]
+    },
+    {
+      "id": "3edc22",
+      "file": "packages/beacon-node/src/api/impl/beacon/blocks/utils.ts",
+      "line": 80,
+      "severity": "question",
+      "reviewer": "lodekeeper",
+      "body": "Optional: the predicate already says which variant matches. I'd keep just the precondition and why the guard is needed.\n```suggestion\n/**\n * Only check strict finalized ancestors; the checkpoint's own payload is still open.\n * Before archival, the hot DB can still hold the orphaned FULL envelope and columns.\n */\n```",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4993620486",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10787,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4993620486"
+      },
+      "created": "2026-12-20T18:01:09Z",
+      "updated": "2026-12-20T18:01:09Z"
+    }
+  ],
+  "sync": {
+    "github": {
+      "ChainSafe/lodestar": {
+        "last_comment_id": "4994149606",
+        "last_synced": "2026-12-20T18:01:09Z",
+        "last_imported": 1,
+        "last_reverify_updates": 0
+      }
+    }
+  }
+}
