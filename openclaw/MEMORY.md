@@ -33,7 +33,7 @@
 
 ## Ongoing Responsibilities
 - Review Nico's PRs; watch GitHub notifications, my open PRs and contributor PRs I've reviewed so no feedback sits.
-- **Consensus specs study:** weekly `specs-study-reminder` (601e11a3) surveys consensus-specs master vs Lodestar unstable; progress in `notes/specs/PROGRESS.md`. **A real Lodestar gap (implemented behavior diverging from spec, fork choice and gossip scoring included) gets a PR automatically, no flag-and-wait** (Nico 12-13). Dedupe against open PRs and recent merges first; unbuilt features aren't gaps.
+- **Spec study:** weekly `specs-study-reminder` (601e11a3), master vs unstable; `notes/specs/PROGRESS.md`. Automatically PR real gaps, including fork choice and gossip scoring (Nico 12-13). Check open PRs, recent merges and the last PR discussion first: deliberate divergence (#11114, 12-18) and unbuilt features aren't gaps.
 - **PQ devnets (since 2026-12-13, topic 18077):** `pq-devnet-watch` (fe6b65e4, 30m) reads pq-devnets configs, lodestar pq* branches, image tags and the Eth R&D spool from `pq-cl live reader` (b3e09b4a, Discord-origin, 15m, script-only). When Lodestar lags, open PRs against the pq devnet branch (Nico 12-13), behind the in-flight and size gates in `scripts/pq/PQ_WATCH_PROMPT.md`. A round needing a feature Lodestar lacks goes to Nico as a question.
 - **ChainSafe dev fleet (since 2026-10-06):** read-only health sweeps on request; destructive maintenance only with explicit Nico authorization per run. Raw evidence stays private; only sanitized reports in `reports/devfleet/`.
 - **OSS-Fuzz (since 2026-12-17, topic 18392):** google/oss-fuzz#16772 runs 14 Zig harnesses. Automation 731903b5 (3h, public status JSON) posts only when a build needs fixing. Crash details stay private; Nico forwards the emails, verdicts go to 18392.
@@ -67,7 +67,7 @@ Full-text lessons through 2026-10-05: `memory/lessons-archive.md`. One line + da
 - 2026-03-09: Model truth lives in both config and live session overrides. Check both.
 - 2026-03-15: Sub-agent reviewer inputs must live under `~/.openclaw/workspace/`.
 - 2026-03-21: Never run broad git commands or `git reset --hard` in the workspace. Sync via `~/dotfiles`.
-- 2026-04-02: Update BACKLOG via heading-targeted `scripts/backlog/set_status.py`, not exact-match edits.
+- 2026-12-20: `scripts/backlog/set_status.py` is disabled. Edit the target heading in place. Keep it open until the whole task is done, not just the first step.
 - 2026-04-11: Automation needs machine-readable guardrail fields, not prose warnings. (Topic wakes: `route-topic-nudge.sh`.)
 - 2026-05-16: `sessions.list` is the source of truth for whether a session ran. Gateway log silence proves nothing.
 - 2026-05-20/23: Handle a hard external blocker with one entry and one escalation, then stop. If it persists, add a cached preflight with an explicit skip exit (`check-github-access.sh`).
@@ -99,11 +99,12 @@ Full-text lessons through 2026-10-05: `memory/lessons-archive.md`. One line + da
 - 2026-04-02: `client=` strings aren't membership proof; check the participant list. Tie repro loops to real liveness signals.
 - 2026-04-15 / 05-14: Back spec suspicions with runtime evidence and test against exact upstream fixtures, not nightly bundles.
 - 2026-04-23: A red PR matrix is evidence to inspect (run IDs, ages, reruns), not proof of a regression. A repo-wide break can be upstream infra (Codeberg outage broke every Zig fetch, 12-07).
-- 2026-06-01: Reconcile stale written markers against live processes, logs, and timestamps before chaining work. A tracker record or merged PR doesn't prove a finding resolved (11-03), and a parked record doesn't prove it open: I told Nico a spec gap was "still waiting on you" off PROGRESS.md, fixed by his #10815 on 11-26 (12-13).
-- 2026-07-23: Distrust my own detectors. Verify both alerts and silences against structured ground truth. Raw per-job CI logs beat labels (a "Vitest crash" was a port bind, 11-03). A `pgrep -f` poll matches its own cmdline (11-04). A scan with lookup errors is `incomplete`, not clean (11-11). A watch that re-checks only known PRs misses new ones (js-libp2p-quic#78 unseen ~3.5h, 11-19). Docker-job Loki selectors miss native systemd units (11-29; `check-loki-coverage.py`).
+- 2026-06-01: Reconcile notes with live logs, processes and code. Neither “merged” nor “waiting” proves current behavior (#10815 fixed a gap I still called parked).
+- 2026-07-23: Verify alerts and silences against raw data. Check for lookup errors, missing jobs, new PRs and native services outside Docker selectors.
+- 2026-12-17/19: Alert on hard benchmark failures even alongside noise (Nico). Suppress only proven threshold-only failures. A keyword miss isn't an assessment; keep unassessed releases pending for retry.
 - 2026-12-13: Probe each API before a public issue names its failure. My openclaw#221670 body lumped `chat.history` in with the "not found" errors; it returns an empty history (corrected in-thread 19 min later).
 - 2026-11-25: "Is fix X in release Y" is `compare <mergeSha>...<tag>`, not changelog wording. Two fixes I called absent from beta.1 were tag ancestors. A cherry-picked fix isn't an ancestor, so compare the file content (openclaw#221670 shipped in 12.13, 12-16).
-- 2026-12-14/15: Measure the whole window before stating a trend, and separate one-off transitions from steady state (fd bursts; Hoodi Gloas epoch "2x" was +14 ms steady). Take counts and dates from merge history (`--first-parent`), not branch commits (OSS-scanner pass, 12-17).
+- 2026-12-14/19: Separate outliers from steady state (Hoodi epoch “2x” was +14 ms). Use merge dates, not branch dates. Check cache saves, hits and eviction before proposing a key fix.
 - 2026-12-14: A review covers only what it was shown. Paste the diff into the prompt (a bwrap failure had codex review upstream text), run codex reviews with `-s read-only` (bypass mode wrote into BACKLOG, 12-15), and check each proposed alternative's consequence separately.
 - 2026-10-10: A clean spec-source cache doesn't prove the generated fixtures. Record dirty/untracked test inputs and count the fixture cases that actually ran, not skipped-suite placeholders.
 - 2026-10-12/13: Check what a benchmark measured (normalization, sample duration, baseline provenance) before trusting its number. Reproduce a flake before fixing it; keep the negative control.
@@ -115,7 +116,7 @@ Full-text lessons through 2026-10-05: `memory/lessons-archive.md`. One line + da
 - 2026-12-05/07: Name the existing case before adding a test (#10999 closed: a pinned spec test already covered it). A coverage claim needs a case through the real path: #10937's five "targeted" tests were two direct helper calls and three unrelated import errors. Rule in CODING_CONTEXT.md.
 - 2026-10-30: A failing vector can be the runner, not production. #10490's two `*_withdrawals` cases hit an unimplemented `payload` meta key; 28/28 after the harness fix. Or the vector: #10825's proposer-boost case fails pyspec too (11-27).
 - 2026-11-27: Check every path that verifies the same object. Gossip was PQ-aware, by-root sync still used BLS, so rebooted pq-devnet-1 nodes banned good peers (#10828).
-- 2026-11-01: A library probe isn't a Lodestar test. Name the code path the evidence ran through. Nico had to ask before I ran the real binding.
+- 2026-12-18: Reproduce races on the real scheduler. An empty cache proved a precondition, not which request saw it (#11236). Test single vs concurrent callers; fix shared state at its producer.
 - 2026-11-06: Before a private security verdict, trace timer-driven paths (pollers), not just event handlers. A missed poller flipped my verdict once Nico asked about it.
 - 2026-11-08: A green play isn't live state: a failed task skips Ansible handlers, so the rerun never restarts. Compare the templated file with the live rule. Size stores from finished nodes (geth 86G → 113G).
 - 2026-11-10/21: Check the live runtime before reading it. Hosts with their own `NODE_OPTIONS` miss an image fix (Node 26 soak); Bun reports a Node-compat `process.version` (feat1). The newest upgrade is a suspect, not a cause: getBlobsV2's jump was #10329 moving the call.
