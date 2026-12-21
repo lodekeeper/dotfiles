@@ -1,16 +1,14 @@
 PR discussion coverage for ChainSafe/lodestar#10787
 Fetched counts:
 - Issue comments: 15
-- Inline review comments: 12
-- Review bodies: 7
+- Inline review comments: 16
+- Review bodies: 8
 Display limit: latest 20 per surface
 
 Local BACKLOG context (not GitHub discussion)
 Non-authoritative context pointers only. Read referenced entries and surrounding context and verify their source/current head before a verdict; matches are not open findings, and no matches do not establish that other sessions have no findings.
 Scan status: scanned
-- BACKLOG.md:5
-- BACKLOG.md:7
-- BACKLOG.md:21
+- BACKLOG.md:3
 
 Issue comments
 - #7226244654 codecov[bot] 2026-12-20T17:55:19Z
@@ -70,11 +68,26 @@ Issue comments
   Needs changes. The fix is right, but three things should change before merge:
 
 Inline review comments
-- #4994149606 erkancamli 2026-12-20T17:29:27Z packages/beacon-node/src/api/impl/beacon/blocks/utils.ts:80 reply-to=4993620486
+- #4996629954 erkancamli 2026-12-21T03:18:54Z packages/beacon-node/src/api/impl/beacon/blocks/index.ts:1243 reply-to=4994294531
+  https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4996629954
+  Done in 9e0b99b. `getBlobs` and `getDebugDataColumnSidecars` now reject a retained EMPTY node inside their `blobCount > 0` branches, before reading columns, so a block without commitments returns `[]` with `finalized:...
+  Checks on Node 22.23.5: `executionOptimistic.test.ts` 22 passed; with `getCanonicalBlockAtSlot.test.ts`, `test/unit/api/impl/beacon`, `debug` and `validator`, 28 files, 275 passed, 2 skipped. `check-types` and `biome ...
+- #4996627059 erkancamli 2026-12-21T03:18:18Z packages/beacon-node/src/api/impl/beacon/blocks/utils.ts:83 reply-to=4994294527
+  https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4996627059
+  Thanks, reproduced. In 9e0b99b the helper is `getRetainedCanonicalNode` and returns the matching canonical node instead of a boolean. All three handlers still reject a retained EMPTY node, and for a retained FULL node...
+  `executionOptimistic.test.ts` has a by-slot case with a retained FULL/Syncing node: the envelope, blobs and columns all report `finalized: true, executionOptimistic: true`. It fails without the change. The FULL/Valid ...
+- #4994294527 lodekeeper 2026-12-20T18:05:43Z packages/beacon-node/src/api/impl/beacon/blocks/utils.ts:83
+  https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4994294527
+  🔴 **Keep the matching FULL node's execution status.** The boolean here discards it. All three callers then treat a finalized payload as non-optimistic. [The API](https://github.com/ethereum/beacon-APIs/blob/f181312900...
+  I ran the real handlers and chain lookup methods with mocked fork choice and DB: slot 32, finalized block at 64, archive miss, hot block and envelope, PENDING/Valid and canonical FULL/Syncing. Previously the slot look...
+- #4994294531 lodekeeper 2026-12-20T18:05:43Z packages/beacon-node/src/api/impl/beacon/blocks/index.ts:1243
+  https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4994294531
+  🟡 **Zero commitments:** I also tried an archived block with no blob commitments and sufficient custody. With a matching canonical EMPTY ancestor retained, both `getBlobs` and `getDebugDataColumnSidecars` returned 404....
+- #4994149606 erkancamli 2026-12-20T17:29:27Z packages/beacon-node/src/api/impl/beacon/blocks/utils.ts:81 reply-to=4993620486
   https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4994149606
   Applied in e4f67bd, thanks. The comment now keeps just the precondition and why the guard is needed.
   AI disclosure: I used Claude to help with analysis, code and tests, and reviewed all changes myself.
-- #4993620486 lodekeeper 2026-12-20T15:19:43Z packages/beacon-node/src/api/impl/beacon/blocks/utils.ts:80
+- #4993620486 lodekeeper 2026-12-20T15:19:43Z packages/beacon-node/src/api/impl/beacon/blocks/utils.ts:81
   https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4993620486
   Optional: the predicate already says which variant matches. I'd keep just the precondition and why the guard is needed.
   ```suggestion
@@ -119,6 +132,9 @@ Inline review comments
   🤖 Nit: `toRootHex(blockRoot)` is now computed twice in this block and again at lines 189 and 206. A `blockRootHex` local, like the one in `blocks/index.ts`, would remove the repeats.
 
 Review bodies
+- #6431687749 lodekeeper 2026-12-20T18:05:43Z state=CHANGES_REQUESTED
+  https://github.com/ChainSafe/lodestar/pull/10787#pullrequestreview-6431687749
+  I missed a FULL/Syncing case in my approval of d8bcfd3. The JSDoc change is fine and the EMPTY guard fixes my earlier repro. The new by-slot path can still return an unverified payload as non-optimistic before archiva...
 - #6430934001 lodekeeper 2026-12-20T15:19:43Z state=APPROVED
   https://github.com/ChainSafe/lodestar/pull/10787#pullrequestreview-6430934001
   Thanks @erkancamli, d8bcfd301b addresses my change request. I reran the numeric-slot probe with the real handlers and chain lookup methods, mocked fork choice and storage, and a canonical EMPTY ancestor with hot FULL ...

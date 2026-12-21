@@ -1,7 +1,7 @@
 {
   "pr": 10787,
   "created": "2026-12-20T15:17:53Z",
-  "updated": "2026-12-20T18:01:09Z",
+  "updated": "2026-12-21T03:23:03Z",
   "findings": [
     {
       "id": "7b0c2c",
@@ -122,7 +122,7 @@
         "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4717271853"
       },
       "created": "2026-12-20T15:17:54Z",
-      "updated": "2026-12-20T15:17:54Z",
+      "updated": "2026-12-21T03:23:03Z",
       "needs_reverify": true,
       "reverify": {
         "events": [
@@ -138,9 +138,35 @@
               "in_reply_to_id": 4717271853
             },
             "reason": "new related GitHub review comment in same file/line region"
+          },
+          {
+            "at": "2026-12-21T03:23:03Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10787,
+              "id": "4994294527",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4994294527",
+              "author": "lodekeeper",
+              "in_reply_to_id": null
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          },
+          {
+            "at": "2026-12-21T03:23:03Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10787,
+              "id": "4996627059",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4996627059",
+              "author": "erkancamli",
+              "in_reply_to_id": 4994294527
+            },
+            "reason": "new related GitHub review comment in same file/line region"
           }
         ],
-        "last_event_at": "2026-12-20T15:17:54Z"
+        "last_event_at": "2026-12-21T03:23:03Z"
       }
     },
     {
@@ -161,10 +187,42 @@
         "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4721002673"
       },
       "created": "2026-12-20T15:17:54Z",
-      "updated": "2026-12-20T15:17:54Z",
+      "updated": "2026-12-21T03:23:03Z",
       "matched_findings": [
         "6b88a8"
-      ]
+      ],
+      "needs_reverify": true,
+      "reverify": {
+        "events": [
+          {
+            "at": "2026-12-21T03:23:03Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10787,
+              "id": "4994294527",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4994294527",
+              "author": "lodekeeper",
+              "in_reply_to_id": null
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          },
+          {
+            "at": "2026-12-21T03:23:03Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10787,
+              "id": "4996627059",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4996627059",
+              "author": "erkancamli",
+              "in_reply_to_id": 4994294527
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          }
+        ],
+        "last_event_at": "2026-12-21T03:23:03Z"
+      }
     },
     {
       "id": "27e289",
@@ -345,16 +403,180 @@
         "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4993620486"
       },
       "created": "2026-12-20T18:01:09Z",
-      "updated": "2026-12-20T18:01:09Z"
+      "updated": "2026-12-21T03:23:03Z",
+      "needs_reverify": true,
+      "reverify": {
+        "events": [
+          {
+            "at": "2026-12-21T03:23:03Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10787,
+              "id": "4994294527",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4994294527",
+              "author": "lodekeeper",
+              "in_reply_to_id": null
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          },
+          {
+            "at": "2026-12-21T03:23:03Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10787,
+              "id": "4996627059",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4996627059",
+              "author": "erkancamli",
+              "in_reply_to_id": 4994294527
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          }
+        ],
+        "last_event_at": "2026-12-21T03:23:03Z"
+      }
+    },
+    {
+      "id": "701352",
+      "file": "packages/beacon-node/src/api/impl/beacon/blocks/utils.ts",
+      "line": 83,
+      "severity": "minor",
+      "reviewer": "lodekeeper",
+      "body": "\ud83d\udd34 **Keep the matching FULL node's execution status.** The boolean here discards it. All three callers then treat a finalized payload as non-optimistic. [The API](https://github.com/ethereum/beacon-APIs/blob/f181312900129a17a790babd144999cdb1b20f71/types/primitive.yaml#L53-L62) uses FULL for the envelope and its sidecars, not the beacon block's PENDING status. [The archiver explicitly handles optimistic FULL ancestors](https://github.com/ChainSafe/lodestar/blob/e4f67bd4ab625852728df756d41d8392704",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4994294527",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10787,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4994294527"
+      },
+      "created": "2026-12-21T03:23:03Z",
+      "updated": "2026-12-21T03:23:03Z",
+      "matched_findings": [
+        "6b88a8",
+        "3e2d06",
+        "3edc22"
+      ],
+      "needs_reverify": true,
+      "reverify": {
+        "events": [
+          {
+            "at": "2026-12-21T03:23:03Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10787,
+              "id": "4996627059",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4996627059",
+              "author": "erkancamli",
+              "in_reply_to_id": 4994294527
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          }
+        ],
+        "last_event_at": "2026-12-21T03:23:03Z"
+      }
+    },
+    {
+      "id": "90295e",
+      "file": "packages/beacon-node/src/api/impl/beacon/blocks/index.ts",
+      "line": 1243,
+      "severity": "major",
+      "reviewer": "lodekeeper",
+      "body": "\ud83d\udfe1 **Zero commitments:** I also tried an archived block with no blob commitments and sufficient custody. With a matching canonical EMPTY ancestor retained, both `getBlobs` and `getDebugDataColumnSidecars` returned 404. With the same block after simulated fork-choice pruning, both returned `[]`. There is no orphaned data to read in this case. Could we keep the EMPTY rejection for blobs and columns inside their `blobCount > 0` branches, before fetching columns? The envelope guard should stay indepe",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4994294531",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10787,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4994294531"
+      },
+      "created": "2026-12-21T03:23:03Z",
+      "updated": "2026-12-21T03:23:03Z",
+      "needs_reverify": true,
+      "reverify": {
+        "events": [
+          {
+            "at": "2026-12-21T03:23:03Z",
+            "source": {
+              "kind": "github-review-comment",
+              "repo": "ChainSafe/lodestar",
+              "pr": 10787,
+              "id": "4996629954",
+              "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4996629954",
+              "author": "erkancamli",
+              "in_reply_to_id": 4994294531
+            },
+            "reason": "new related GitHub review comment in same file/line region"
+          }
+        ],
+        "last_event_at": "2026-12-21T03:23:03Z"
+      }
+    },
+    {
+      "id": "d25371",
+      "file": "packages/beacon-node/src/api/impl/beacon/blocks/utils.ts",
+      "line": 83,
+      "severity": "minor",
+      "reviewer": "erkancamli",
+      "body": "Thanks, reproduced. In 9e0b99b the helper is `getRetainedCanonicalNode` and returns the matching canonical node instead of a boolean. All three handlers still reject a retained EMPTY node, and for a retained FULL node they report `executionOptimistic` from `isOptimisticBlock` on it. The pruned-node fallback is unchanged and still reports a non-optimistic payload.\n\n`executionOptimistic.test.ts` has a by-slot case with a retained FULL/Syncing node: the envelope, blobs and columns all report `final",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4996627059",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10787,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4996627059"
+      },
+      "created": "2026-12-21T03:23:03Z",
+      "updated": "2026-12-21T03:23:03Z",
+      "matched_findings": [
+        "6b88a8",
+        "3e2d06",
+        "3edc22",
+        "701352"
+      ]
+    },
+    {
+      "id": "5ad9f1",
+      "file": "packages/beacon-node/src/api/impl/beacon/blocks/index.ts",
+      "line": 1243,
+      "severity": "major",
+      "reviewer": "erkancamli",
+      "body": "Done in 9e0b99b. `getBlobs` and `getDebugDataColumnSidecars` now reject a retained EMPTY node inside their `blobCount > 0` branches, before reading columns, so a block without commitments returns `[]` with `finalized: true`, as it does after pruning. The envelope guard stays independent of blob count. A new case covers the zero-commitment block for both endpoints and checks that the envelope still returns 404; it fails without the change.\n\nChecks on Node 22.23.5: `executionOptimistic.test.ts` 22",
+      "status": "open",
+      "addressed_commit": null,
+      "note": null,
+      "source": {
+        "kind": "github-review-comment",
+        "id": "4996629954",
+        "repo": "ChainSafe/lodestar",
+        "pr": 10787,
+        "url": "https://github.com/ChainSafe/lodestar/pull/10787#discussion_r4996629954"
+      },
+      "created": "2026-12-21T03:23:03Z",
+      "updated": "2026-12-21T03:23:03Z",
+      "matched_findings": [
+        "90295e"
+      ]
     }
   ],
   "sync": {
     "github": {
       "ChainSafe/lodestar": {
-        "last_comment_id": "4994149606",
-        "last_synced": "2026-12-20T18:01:09Z",
-        "last_imported": 1,
-        "last_reverify_updates": 0
+        "last_comment_id": "4996629954",
+        "last_synced": "2026-12-21T03:23:03Z",
+        "last_imported": 4,
+        "last_reverify_updates": 8
       }
     }
   }
