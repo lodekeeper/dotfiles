@@ -6,7 +6,6 @@ FILE="notes/autonomy-gaps.md"
 DATE=""
 TIME_LABEL=""
 FORCE=0
-CARRY_FORWARD_STATUS=1
 DEDUPE_APPLY=0
 STRICT_CADENCE=0
 RUN_DOMAIN_PREFLIGHTS=1
@@ -53,15 +52,13 @@ Options:
   --date <YYYY-MM-DD>   Snapshot date (default: current UTC date)
   --time-label <label>  Snapshot time label (default: current UTC HH:MM UTC)
   --force               Allow duplicate date scaffold insertion
-  --carry-forward-status
-                        Prefill required status lines from latest snapshot (default)
-  --no-carry-forward-status
-                        Disable status prefill and insert blank placeholders
+  --carry-forward-status, --no-carry-forward-status
+                        Deprecated compatibility flags; old statuses are never copied
   --dedupe-apply        Auto-remove older duplicate snapshot blocks before preflight
   --strict-cadence      Treat cadence gaps as hard failures (default: advisory warning)
   --check-domains       Run side-effect-free PR/CI/spec/devnet domain preflights (default)
   --skip-domain-preflights
-                        Skip domain preflights before snapshot insertion
+                        Skip domain preflights and record them as not assessed
   --document-domain-failures
                         Insert the snapshot with BLOCKER statuses when domain preflights fail
                         instead of aborting before notes/autonomy-gaps.md is updated
@@ -98,12 +95,7 @@ while [[ $# -gt 0 ]]; do
       FORCE=1
       shift
       ;;
-    --carry-forward-status)
-      CARRY_FORWARD_STATUS=1
-      shift
-      ;;
-    --no-carry-forward-status)
-      CARRY_FORWARD_STATUS=0
+    --carry-forward-status|--no-carry-forward-status)
       shift
       ;;
     --dedupe-apply)
@@ -192,10 +184,6 @@ fi
 
 if [[ "$FORCE" -eq 1 ]]; then
   PREPEND_CMD+=(--force)
-fi
-
-if [[ "$CARRY_FORWARD_STATUS" -eq 1 ]]; then
-  PREPEND_CMD+=(--carry-forward-status)
 fi
 
 if [[ "$DEDUPE_APPLY" -eq 1 ]]; then
@@ -340,6 +328,7 @@ if [[ "$RUN_DOMAIN_PREFLIGHTS" -eq 1 ]]; then
 else
   echo "[3/8] Skipping autonomy domain preflights (--skip-domain-preflights)"
   echo "[4/8] Skipping structured domain preflight health drift (--skip-domain-preflights)"
+  PREPEND_CMD+=(--domain-preflights-skipped)
 fi
 
 echo "[5/8] Checking audit close-out helper readiness"

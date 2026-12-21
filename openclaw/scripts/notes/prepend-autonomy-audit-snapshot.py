@@ -18,8 +18,6 @@ import re
 import sys
 
 SNAPSHOT_HEADING = re.compile(r"^## Daily Audit Snapshot — (\d{4}-\d{2}-\d{2})\b.*$", re.MULTILINE)
-SECTION_HEADING = re.compile(r"^###\s+(.+?)\s*$", re.MULTILINE)
-STATUS_LINE = re.compile(r"^\s*-\s+\*\*Status:\*\*\s*(.+?)\s*$", re.MULTILINE)
 UPDATED_LINE = re.compile(r"^> Updated: .+$", re.MULTILINE)
 
 REQUIRED_SECTIONS = [
@@ -31,22 +29,7 @@ REQUIRED_SECTIONS = [
 
 TIME_LABEL_PREFIX = "self-improvement-audit-daily"
 
-STEADY_STATE_STATUS = {
-    "PR review": "no new PR-review blocker discovered this cycle; existing review guardrails remain healthy.",
-    "CI fix": "retry telemetry + fallback log acquisition path remain healthy; no new blocker discovered this cycle.",
-    "Spec implementation": "architecture-timeout fallback + compliance/vector gates remain healthy; no new blocker discovered this cycle.",
-    "Devnet debugging": "triage/correlator/incident bundle workflow remains healthy; no new blocker discovered this cycle.",
-}
-
-# Carry-forward prefill should not copy prior-cycle "fix applied" language verbatim.
-# If those phrases are detected, collapse back to section steady-state wording.
-CHANGE_EVENT_PATTERNS = [
-    re.compile(r"\bfix applied this cycle\b", re.IGNORECASE),
-    re.compile(r"\bfound and fixed this cycle\b", re.IGNORECASE),
-    re.compile(r"\bimplemented\b", re.IGNORECASE),
-    re.compile(r"\badded\b", re.IGNORECASE),
-    re.compile(r"\bupdated\b", re.IGNORECASE),
-]
+SKIPPED_STATUS = "Domain preflight not run; current prerequisite health was not assessed."
 
 
 def normalize_time_label(raw_time_label: str) -> str:
@@ -115,51 +98,6 @@ def update_header(text: str, *, date_str: str, pass_count: int) -> str:
     return updated
 
 
-def sanitize_carry_forward_status(section_name: str, value: str) -> str:
-    trimmed = value.strip()
-    if not trimmed:
-        return trimmed
-
-    if any(pattern.search(trimmed) for pattern in CHANGE_EVENT_PATTERNS):
-        return STEADY_STATE_STATUS.get(section_name, trimmed)
-
-    return trimmed
-
-
-def first_snapshot_block(text: str) -> str | None:
-    matches = list(SNAPSHOT_HEADING.finditer(text))
-    if not matches:
-        return None
-
-    start = matches[0].start()
-    end = matches[1].start() if len(matches) > 1 else len(text)
-    return text[start:end]
-
-
-def extract_status_prefill(snapshot_block: str) -> dict[str, str]:
-    section_matches = list(SECTION_HEADING.finditer(snapshot_block))
-    sections: dict[str, str] = {}
-
-    for i, match in enumerate(section_matches):
-        section_name = match.group(1).strip().lower()
-        start = match.end()
-        end = section_matches[i + 1].start() if i + 1 < len(section_matches) else len(snapshot_block)
-        sections[section_name] = snapshot_block[start:end]
-
-    prefill: dict[str, str] = {}
-    for section_name in REQUIRED_SECTIONS:
-        body = sections.get(section_name.lower(), "")
-        matches = list(STATUS_LINE.finditer(body))
-        if len(matches) != 1:
-            continue
-
-        value = matches[0].group(1).strip()
-        if value:
-            prefill[section_name] = sanitize_carry_forward_status(section_name, value)
-
-    return prefill
-
-
 def load_status_prefill_json(path: str) -> dict[str, str]:
     payload = json.loads(Path(path).read_text(encoding="utf-8"))
     if isinstance(payload, dict) and isinstance(payload.get("statuses"), dict):
@@ -196,13 +134,13 @@ def main() -> int:
         help="Allow inserting even if a snapshot for the same date already exists",
     )
     parser.add_argument(
-        "--carry-forward-status",
+        "--domain-preflights-skipped", "--carry-forward-status",
         action="store_true",
-        help="Prefill required section status lines using the latest existing snapshot",
+        help="Mark domain preflights as not run (legacy --carry-forward-status no longer copies old evidence)",
     )
     parser.add_argument(
         "--status-prefill-json",
-        help="JSON file containing required section status lines; overrides carry-forward prefill",
+        help="JSON file containing current domain preflight statuses; overrides the skip prefill",
     )
     parser.add_argument(
         "--audit-workflow-status",
@@ -238,14 +176,9 @@ def main() -> int:
             print(f"❌ Could not load status prefill JSON: {exc}", file=sys.stderr)
             return 2
         print("ℹ️ Status prefill loaded from domain preflight JSON")
-    elif args.carry_forward_status:
-        latest_snapshot = first_snapshot_block(text)
-        if latest_snapshot:
-            status_prefill = extract_status_prefill(latest_snapshot)
-            if status_prefill:
-                print("ℹ️ Carry-forward status prefill enabled (copied from latest snapshot)")
-            else:
-                print("ℹ️ Carry-forward status prefill enabled but no reusable status lines found")
+    elif args.domain_preflights_skipped:
+        status_prefill = dict.fromkeys(REQUIRED_SECTIONS, SKIPPED_STATUS)
+        print("ℹ️ Status prefill marks skipped domain checks as not assessed")
 
     separator = "\n---\n\n"
     first_sep_idx = text.find(separator)
