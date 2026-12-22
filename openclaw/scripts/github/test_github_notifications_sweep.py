@@ -101,3 +101,37 @@ assert not module.is_ignored_comment_author("openclaw/openclaw", "CLAassistant")
 assert not module.is_ignored_comment_author("ChainSafeX/repo", "CLAassistant")
 
 print("OK: CLAassistant comments on ChainSafe repos are ignored, nowhere else")
+
+# 2026-12-22: the sweep loads the checklist at start and wrote it back at the end, reverting items a topic
+# session marked done in between (four #11326 items done at 10:47Z were open again after the 10:57Z sweep).
+import json as _json
+import tempfile as _tempfile
+
+_mem = {"items": {
+    "1": {"id": 1, "status": "open", "reportedCount": 2},
+    "2": {"id": 2, "status": "open"},
+    "3": {"id": 3, "status": "done", "doneAt": "a", "doneReason": "sweep"},
+    "5": {"id": 5, "status": "open"},
+}}
+_disk = {"items": {
+    "1": {"id": 1, "status": "done", "doneAt": "t1", "doneReason": "replied"},
+    "2": {"id": 2, "status": "open"},
+    "3": {"id": 3, "status": "open"},
+    "4": {"id": 4, "status": "done", "doneAt": "t4"},
+}}
+assert module.merge_concurrent_checklist_updates(_mem, _disk) == 2
+assert _mem["items"]["1"]["status"] == "done" and _mem["items"]["1"]["doneReason"] == "replied"
+assert _mem["items"]["1"]["reportedCount"] == 2
+assert _mem["items"]["2"]["status"] == "open"
+assert _mem["items"]["3"]["status"] == "done" and _mem["items"]["3"]["doneReason"] == "sweep"
+assert _mem["items"]["4"]["status"] == "done"
+assert _mem["items"]["5"]["status"] == "open"
+assert module.merge_concurrent_checklist_updates(_mem, {}) == 0
+
+with _tempfile.TemporaryDirectory() as _d:
+    _p = module.Path(_d) / "checklist.json"
+    module.save_json(_p, {"items": {}})
+    assert _json.loads(_p.read_text()) == {"items": {}}
+    assert [f.name for f in _p.parent.iterdir()] == ["checklist.json"]
+
+print("OK: terminal statuses written by other sessions during a sweep survive its write-back")

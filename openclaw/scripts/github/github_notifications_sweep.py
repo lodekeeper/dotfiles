@@ -3,6 +3,7 @@ import argparse
 import base64
 import datetime as dt
 import json
+import os
 import re
 import subprocess
 import sys
@@ -225,7 +226,42 @@ def load_json(path: Path, default: Any) -> Any:
 
 def save_json(path: Path, obj: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(obj, indent=2, sort_keys=True) + "\n")
+    # write then rename, so a concurrent reader never sees a half-written file
+    tmp = path.with_name(f"{path.name}.sweep-{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(obj, indent=2, sort_keys=True) + "\n")
+    os.replace(tmp, path)
+
+
+TERMINAL_CHECKLIST_STATUSES = {"done", "closed", "handled"}
+
+
+def merge_concurrent_checklist_updates(checklist: Dict[str, Any], on_disk: Dict[str, Any]) -> int:
+    """Keep updates other sessions wrote to the checklist while this sweep ran.
+
+    The sweep loads the checklist at start and writes it back at the end. Topic sessions mark items done in
+    between, and a plain write-back reverted those to open (2026-12-22: four #11326 items marked done at 10:47Z
+    were open again after the 10:57Z sweep). The sweep never reopens a terminal item, so a terminal status on
+    disk always wins over an open one in memory, and items only present on disk are kept. Returns the number of
+    items taken from disk.
+    """
+    disk_items = on_disk.get("items") if isinstance(on_disk, dict) else None
+    if not isinstance(disk_items, dict):
+        return 0
+    items = checklist.setdefault("items", {})
+    merged = 0
+    for key, disk_item in disk_items.items():
+        if not isinstance(disk_item, dict):
+            continue
+        mem_item = items.get(key)
+        if mem_item is None:
+            items[key] = disk_item
+            merged += 1
+        elif mem_item.get("status") == "open" and disk_item.get("status") in TERMINAL_CHECKLIST_STATUSES:
+            for field in ("status", "doneAt", "doneReason", "closedAt", "handledAt"):
+                if field in disk_item:
+                    mem_item[field] = disk_item[field]
+            merged += 1
+    return merged
 
 
 def parse_thread_key_from_subject_url(subject_url: str) -> Tuple[str, int, str]:
@@ -863,6 +899,7 @@ def main() -> int:
     # reference_gh_notif_checklist_mechanics memory: an identical 8-item open set
     # got manually re-verified 3 cron cycles running (2026-07-25 10:32/10:47/11:06
     # UTC) before this was added.
+    merge_concurrent_checklist_updates(checklist, load_json(checklist_path, {}))
     open_items_snapshot = {
         sid: it.get("reportedCount", 0) for sid, it in checklist["items"].items() if it.get("status") == "open"
     }
