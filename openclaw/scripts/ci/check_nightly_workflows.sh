@@ -194,9 +194,25 @@ for wf in "${WF_ORDER[@]}"; do
   conclusion="$(echo "$run_json" | jq -r '.conclusion')"
   run_id="$(echo "$run_json" | jq -r '.id')"
 
+  # A job that hits its timeout-minutes concludes as "cancelled" (annotation "The job has exceeded the
+  # maximum execution time of ..."). That is a hard failure (Nico 2026-12-17), unlike a manual or
+  # superseded cancel, which is still ignored. Missed 18 nights of kurtosis.yml timeouts before 2026-12-23.
+  timed_out_jobs=""; timed_out_job_id=""
   case "$conclusion" in
     failure|timed_out|startup_failure) : ;;   # alert-worthy
-    *) continue ;;                             # success/cancelled/skipped/neutral -> ignore
+    cancelled)
+      while read -r job_id job_name; do
+        [ -n "$job_id" ] || continue
+        if gh api "repos/$REPO/check-runs/$job_id/annotations" --jq '.[].message' 2>/dev/null \
+          | grep -q 'exceeded the maximum execution time'; then
+          timed_out_jobs="${timed_out_jobs:+$timed_out_jobs, }$job_name"
+          timed_out_job_id="${timed_out_job_id:-$job_id}"
+        fi
+      done < <(gh api "repos/$REPO/actions/runs/$run_id/jobs?per_page=100" \
+        --jq '.jobs[] | select(.conclusion=="cancelled") | "\(.id) \(.name)"' 2>/dev/null)
+      [ -n "$timed_out_jobs" ] || continue     # manual/superseded cancel -> ignore
+      ;;
+    *) continue ;;                             # success/skipped/neutral -> ignore
   esac
 
   # Already alerted this exact run?
@@ -233,8 +249,10 @@ for wf in "${WF_ORDER[@]}"; do
 
   failed_jobs="$(gh api "repos/$REPO/actions/runs/$run_id/jobs?per_page=100" \
     --jq '[.jobs[] | select(.conclusion=="failure" or .conclusion=="timed_out") | .name] | join(", ")' 2>/dev/null)"
+  [ -n "$timed_out_jobs" ] && failed_jobs="${failed_jobs:+$failed_jobs, }$timed_out_jobs (hit the job timeout)"
   first_failed_job="$(gh api "repos/$REPO/actions/runs/$run_id/jobs" \
     --jq '[.jobs[] | select(.conclusion=="failure")][0].id' 2>/dev/null)"
+  { [ -z "$first_failed_job" ] || [ "$first_failed_job" = "null" ]; } && first_failed_job="$timed_out_job_id"
   log_excerpt=""
   if [ -n "$first_failed_job" ] && [ "$first_failed_job" != "null" ]; then
     log_excerpt="$(gh api "repos/$REPO/actions/jobs/$first_failed_job/logs" 2>/dev/null \
