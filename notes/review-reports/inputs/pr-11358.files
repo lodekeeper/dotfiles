@@ -1,0 +1,2 @@
+packages/beacon-node/src/api/impl/validator/index.ts
+packages/beacon-node/test/unit/api/impl/validator/duties/proposer.test.ts
