@@ -1,0 +1,16 @@
+.wordlist.txt
+packages/beacon-node/package.json
+packages/beacon-node/src/chain/builderCircuitBreaker.ts
+packages/beacon-node/src/chain/chain.ts
+packages/beacon-node/src/chain/prepareNextSlot.ts
+packages/beacon-node/src/execution/builder/apiClient.ts
+packages/beacon-node/src/execution/builder/bidStreams.ts
+packages/beacon-node/src/execution/builder/http.ts
+packages/beacon-node/src/metrics/metrics/lodestar.ts
+packages/beacon-node/src/node/nodejs.ts
+packages/beacon-node/test/mocks/mockedBeaconChain.ts
+packages/beacon-node/test/unit/chain/prepareNextSlot.test.ts
+packages/beacon-node/test/unit/execution/builder/bidStreams.test.ts
+packages/cli/src/options/beaconNodeOptions/builder.ts
+packages/cli/test/unit/options/beaconNodeOptions.test.ts
+pnpm-lock.yaml
