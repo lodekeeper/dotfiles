@@ -1,0 +1,22 @@
+2026-12-23T20:11:34Z end   A-1 rc=0 357s minMem=41G enclave_left=0 verdict=pass goodbye250_bn3=0 goodbye250_boot=0 teku_penalties=0 sigcheck_false=0 sigcheck_true=0
+2026-12-23T20:17:22Z end   B-1 rc=0 348s minMem=41G enclave_left=0 verdict=pass goodbye250_bn3=0 goodbye250_boot=0 teku_penalties=0 sigcheck_false=0 sigcheck_true=0
+2026-12-23T20:23:12Z end   A-2 rc=0 350s minMem=41G enclave_left=0 verdict=pass goodbye250_bn3=0 goodbye250_boot=0 teku_penalties=0 sigcheck_false=0 sigcheck_true=0
+2026-12-23T20:29:00Z end   B-2 rc=0 348s minMem=41G enclave_left=0 verdict=pass goodbye250_bn3=0 goodbye250_boot=0 teku_penalties=0 sigcheck_false=0 sigcheck_true=0
+2026-12-23T20:34:48Z end   A-3 rc=0 348s minMem=41G enclave_left=0 verdict=pass goodbye250_bn3=0 goodbye250_boot=0 teku_penalties=0 sigcheck_false=0 sigcheck_true=0
+2026-12-23T20:40:36Z end   B-3 rc=0 348s minMem=41G enclave_left=0 verdict=pass goodbye250_bn3=0 goodbye250_boot=0 teku_penalties=0 sigcheck_false=0 sigcheck_true=0
+2026-12-23T20:46:24Z end   A-4 rc=0 348s minMem=41G enclave_left=0 verdict=pass goodbye250_bn3=0 goodbye250_boot=0 teku_penalties=0 sigcheck_false=0 sigcheck_true=0
+2026-12-23T20:52:12Z end   B-4 rc=0 348s minMem=41G enclave_left=0 verdict=pass goodbye250_bn3=0 goodbye250_boot=0 teku_penalties=0 sigcheck_false=0 sigcheck_true=0
+2026-12-23T20:59:41Z end   A-5 inject=1 rc=1 347s minMem=41G enclave_left=0 verdict=fail goodbye250_bn3=0 goodbye250_boot=0 teku_penalties=0 sigcheck_false=0 sigcheck_true=1
+2026-12-23T21:06:20Z end   B-5 inject=1 rc=1 399s minMem=41G enclave_left=0 verdict=fail goodbye250_bn3=0 goodbye250_boot=0 teku_penalties=0 sigcheck_false=0 sigcheck_true=0
+2026-12-23T21:17:48Z end   A-6 inject=0 pin=0-3 rc=0 348s minMem=41G enclave_left=0 verdict=pass goodbye250_bn3=0 goodbye250_boot=0 teku_penalties=0 sigcheck_false=0 sigcheck_true=1
+2026-12-23T21:23:38Z end   B-6 inject=0 pin=0-3 rc=0 350s minMem=41G enclave_left=0 verdict=pass goodbye250_bn3=0 goodbye250_boot=0 teku_penalties=0 sigcheck_false=0 sigcheck_true=0
+2026-12-23T21:29:26Z end   A-7 inject=0 pin=0-3 rc=0 348s minMem=41G enclave_left=0 verdict=pass goodbye250_bn3=0 goodbye250_boot=score teku_penalties=1 sigcheck_false=1 sigcheck_true=0
+2026-12-23T21:35:15Z end   B-7 inject=0 pin=0-3 rc=0 349s minMem=41G enclave_left=0 verdict=pass goodbye250_bn3=0 goodbye250_boot=0 teku_penalties=0 sigcheck_false=0 sigcheck_true=0
+2026-12-23T21:41:03Z end   A-8 inject=0 pin=0-3 rc=0 348s minMem=41G enclave_left=0 verdict=pass goodbye250_bn3=0 goodbye250_boot=0 teku_penalties=0 sigcheck_false=0 sigcheck_true=0
+2026-12-23T21:46:53Z end   B-8 inject=0 pin=0-3 rc=0 350s minMem=41G enclave_left=0 verdict=pass goodbye250_bn3=0 goodbye250_boot=0 teku_penalties=0 sigcheck_false=0 sigcheck_true=0
+2026-12-23T21:54:13Z end   A-9 inject=0 pin=0-3 rc=0 349s minMem=41G enclave_left=0 verdict=pass goodbye250_bn3=0 goodbye250_boot=0 teku_penalties=0 sigcheck_false=0 sigcheck_true=0
+2026-12-23T22:00:01Z end   B-9 inject=0 pin=0-3 rc=0 348s minMem=41G enclave_left=0 verdict=pass goodbye250_bn3=0 goodbye250_boot=0 teku_penalties=0 sigcheck_false=0 sigcheck_true=0
+2026-12-23T22:05:54Z end   A-10 inject=0 pin=0-3 rc=1 353s minMem=41G enclave_left=0 verdict=fail goodbye250_bn3=1 goodbye250_boot=0 teku_penalties=1 sigcheck_false=1 sigcheck_true=0
+2026-12-23T22:11:42Z end   B-10 inject=0 pin=0-3 rc=0 348s minMem=41G enclave_left=0 verdict=pass goodbye250_bn3=0 goodbye250_boot=0 teku_penalties=0 sigcheck_false=0 sigcheck_true=0
+2026-12-23T22:17:32Z end   A-11 inject=0 pin=0-3 rc=0 350s minMem=41G enclave_left=0 verdict=pass goodbye250_bn3=0 goodbye250_boot=0 teku_penalties=0 sigcheck_false=0 sigcheck_true=3
+2026-12-23T22:23:20Z end   B-11 inject=0 pin=0-3 rc=0 348s minMem=41G enclave_left=0 verdict=pass goodbye250_bn3=0 goodbye250_boot=0 teku_penalties=0 sigcheck_false=0 sigcheck_true=0
