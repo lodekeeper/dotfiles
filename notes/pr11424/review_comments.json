@@ -1,0 +1,50 @@
+[
+  {
+    "path": "packages/beacon-node/test/spec/utils/gossipValidation.ts",
+    "line": 736,
+    "side": "RIGHT",
+    "body": "**Blocking.** This makes fork choice report every root as known for the whole topic, so `UNKNOWN_BEACON_BLOCK_ROOT` never runs. Without the stub 136 cases fail, every zero root case that expects valid or reject. Lodestar is not wrong here: it applies the rule from [consensus-specs#4015](https://github.com/ethereum/consensus-specs/pull/4015) early, and the vectors only pass in pyspec because v1.7.3 has no such rule. Please keep the previous skip for these two handlers. The vector fix (sign known block roots) is in the review body."
+  },
+  {
+    "path": "packages/beacon-node/test/spec/utils/gossipValidation.ts",
+    "line": 731,
+    "side": "RIGHT",
+    "body": "**Blocking.** Only `reject_slot_not_higher_than_parent` (9 forks) needs this. Lodestar is right there: the parent block was received, so the child is a second block for the same slot and proposer and gets ignored before the parent slot check. The vector only rejects because pyspec `Seen` tracks gossip blocks only. [nflaig/consensus-specs#4](https://github.com/nflaig/consensus-specs/pull/4) fixes it with a different proposer. Please restore the skip this PR removes and drop the `clear()`, which also wipes proposer dedupe for every other block vector."
+  },
+  {
+    "path": "packages/beacon-node/test/spec/utils/gossipValidation.ts",
+    "line": 570,
+    "side": "RIGHT",
+    "body": "**Blocking**, and the source of the codex P2 at L769. At its message position Lodestar ignores this envelope because the payload is already imported. Without the cache 94 cases fail with valid -> ignore. Lodestar counts an imported payload as seen, which I think is the right reading of the prose rule (\"has not seen another valid envelope for this block root from this builder\"). The vector expects valid only because pyspec keeps gossip `seen` and `store.payloads` apart.\n\nI tried validating in sequence and importing the payload on valid. That fixes the duplicate case and 42 of the 47 affected bid cases, but `ignore_on_head_parent_for_head_slot`, `ignore_on_head_parent_timely_head`, `valid_gas_limit_after_empty_parent`, `valid_on_head_parent_proposer_equivocation` and `valid_on_head_parent_uses_parent_randao` then fail setup with `PARENT_PAYLOAD_UNKNOWN`, because a later setup block builds on that payload. So in-sequence import is not enough on its own. The vectors should seed `seen.execution_payloads` from the imported payload instead of gossiping the envelope (same root cause as the `ignore_parent_block_hash_unknown` skip). Until then either skip the bid handler, or leave the seeding envelope unasserted (it is setup, not the rule under test) instead of computing a verdict for it out of sequence."
+  },
+  {
+    "path": "packages/beacon-node/test/spec/utils/gossipValidation.ts",
+    "line": 745,
+    "side": "RIGHT",
+    "body": "**Needs a decision.** The fixture format (`gossip_validation.md`, step 3) says to use `finalized_checkpoint` in place of both the store's and any state based finalized view, so overriding the state is sanctioned. This applies only that half. With the fork choice override the other topics use, 82 cases fail at the seeding preferences (valid -> ignore), because the dependent root is older than the synthetic finalized block. That only happens because `activate_builders` finalizes epoch 1 while the head is in epoch 2; on a real chain the dependent root is never older than the finalized checkpoint. The wrapper also covers every state from `regen.getBlockSlotState` for this topic, so a Lodestar bug that reads builder activity from the wrong state would still pass. I'd fix the vectors (organic finalization, `setup_store_finalized_with_pending_payment` in `helpers/gloas/bid.py` already does it) rather than apply half the format."
+  },
+  {
+    "path": "packages/beacon-node/test/spec/utils/gossipValidation.ts",
+    "line": 490,
+    "side": "RIGHT",
+    "body": "**Blocking.** Only `proposer_preferences__ignore_pre_gloas_epoch` and `__valid_at_gloas_fork_epoch` have a non-zero `GLOAS_FORK_EPOCH`. Without the override both crash during setup (`Cannot read properties of undefined (reading 'toValue')`). They use Gloas states and blocks before the Gloas fork, which no chain has. Swapping `chain.config` at L728 after construction also leaves everything built from the setup config on a different config. Please skip these two and drop both lines. The vectors need a real Fulu to Gloas transition."
+  },
+  {
+    "path": "packages/beacon-node/test/spec/utils/gossipValidation.ts",
+    "line": 245,
+    "side": "RIGHT",
+    "body": "With this off (plain `createAnchorStateView`) none of the 1481 executed minimal cases fail, so nothing that runs here needs it (the 62 skipped cases, skipped handlers and mainnet were not exercised). It rewrites the anchor header and overrides `hashTreeRoot`, which would hide an anchor state that does not match its block. Please remove it."
+  },
+  {
+    "path": "packages/beacon-node/test/spec/utils/gossipValidation.ts",
+    "line": 987,
+    "side": "RIGHT",
+    "body": "Non-blocking. The new failed block REJECTs here, at L968 and at L1013 run before production validation, so the runner gives the verdict. Production still has `TODO GLOAS` for the payload attestation \"block passes validation\" rule (`payloadAttestationMessage.ts` L89), so at L1013 the runner stands in for an unimplemented rule. The Gloas vectors already emit genuinely invalid blocks (upstream `setup_store_with_failed_block`), so these can follow [#9372](https://github.com/ChainSafe/lodestar/pull/9372): import has to fail, then translate only Lodestar's unknown block IGNORE for that root, which keeps the gap visible. This branch also copies parts of the gossip handler and drifts: the Fulu branch misses the fork choice already known and repeat proposal checks, the Gloas one the FULL payload check. Calling the production handler would keep them in sync."
+  },
+  {
+    "path": "packages/beacon-node/test/spec/presets/networking.test.ts",
+    "line": 70,
+    "side": "RIGHT",
+    "body": "The reason does not match what happens: with the skip removed this vector returns valid, not ignore. The vector finalizes epoch 0 at a fake root, and fork choice treats every block as a finalized descendant while the finalized epoch is 0, so the check never fires. No chain can finalize epoch 0 at a non-genesis root, so this needs a real finalized branch upstream. Separately, the sidecar path still lacks the [#10913](https://github.com/ChainSafe/lodestar/pull/10913) REJECT for a known parent that conflicts with finality, a real gap for its own PR. I would not move the check into the runner as the comment plans, that is a runner verdict on a state no chain reaches."
+  }
+]

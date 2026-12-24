@@ -189,6 +189,8 @@ When starting a **bigger development task** (EIP implementations, significant fe
 
 **Nico DM routing preference (critical):** Routine heartbeat/backlog progress updates do **not** go to Nico DM. Send routine status to Lodestar WG topic `#347` (`Routine Status Updates`, https://t.me/c/3764039429/347) and keep Nico DM for blockers, urgent decisions, and critical deliverables only.
 
+**Topic sessions must not block in-turn on long jobs:** reviewer runs, Kurtosis arms and builds go to a background exec whose exit wakes the session, then the turn ends. Routed GitHub nudges are only read between turns, so a 20-minute in-turn wait stalls every other PR routed there (topic 50, 2026-12-24).
+
 **Topic sessions MUST update BACKLOG.md:** When working in a topic session, update `~/.openclaw/workspace/BACKLOG.md` with your progress — mark subtasks ✅ as you complete them, add new subtasks as discovered, update status descriptions. This is how the main session (orchestrator) tracks what's happening. If progress isn't in BACKLOG.md, the orchestrator can't see it.
 
 ### 💬 Know When to Speak!

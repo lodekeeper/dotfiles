@@ -15,7 +15,7 @@ Signals:
     - ethpandaops/pq-devnets md/pq-devnet-*.md spec docs added/changed
     - ethpandaops/pq-devnets network-configs/ devnet dirs added/removed
     - ethereum/consensus-specs `pq` branch head moved
-    - ChainSafe/lodestar pq*/orb*/hegota* branch created/deleted (head moves are NC's/Nico's work; context only)
+    - ChainSafe/lodestar pq*/orb*/hegota*/izar* branch created/deleted (head moves are NC's/Nico's work; context only)
     - ethpandaops/lodestar:<branch>-<sha7> image missing for a recently pushed pq branch head
     - live Eth R&D #pq-cl/#pq-networking messages from the Discord spool (written by the
       Discord-created `pq-cl live reader` automation via scripts/pq/pq_discord_spool.py)
@@ -45,8 +45,9 @@ PQ_CHANNELS = ("pq-cl", "pq-networking", "pq-general", "pq-el")
 # Non-PQ channels where devnet launches/deadlines get announced (orb-devnet-0 launched in #interop,
 # 2026-12-17 00:57Z, and two runs missed it). Only messages naming a PQ devnet are kept.
 # hegota-devnet added 2026-12-23: its v1.7.2 retarget (parithosh #interop 13:02Z) never reached the job.
+# izar-devnet added 2026-12-24: parithosh #interop 15:24Z named izar-devnet-0 as a focus devnet (no sheet yet).
 X_CHANNELS = ("interop-",)
-X_CHANNEL_RE = re.compile(r"orb[- ]?devnet|pq-devnet|pq[- ]orbit|pq[- ]gasper|hegota[- ]?devnet", re.I)
+X_CHANNEL_RE = re.compile(r"orb[- ]?devnet|pq-devnet|pq[- ]orbit|pq[- ]gasper|hegota[- ]?devnet|izar[- ]?devnet", re.I)
 # Devnet operators / client-facing people whose every pq-cl message counts as strong.
 STRONG_AUTHORS = {"barnabasbusa", "samcm", "parithosh", "pk910"}
 STRONG_RE = re.compile(
@@ -120,7 +121,7 @@ def snapshot_github(errors):
 
 
 def snapshot_lodestar(errors):
-    rc, out, err = sh(["git", "ls-remote", "https://github.com/ChainSafe/lodestar.git", "refs/heads/pq*", "refs/heads/orb*", "refs/heads/hegota*"], 15)
+    rc, out, err = sh(["git", "ls-remote", "https://github.com/ChainSafe/lodestar.git", "refs/heads/pq*", "refs/heads/orb*", "refs/heads/hegota*", "refs/heads/izar*"], 15)
     if rc != 0:
         errors.append(f"ls-remote lodestar: {err.strip()[:200]}")
         return {}

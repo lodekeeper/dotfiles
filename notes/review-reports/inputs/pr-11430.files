@@ -1,0 +1,2 @@
+packages/beacon-node/src/api/impl/beacon/state/index.ts
+packages/beacon-node/test/unit/api/impl/beacon/state/getEpochCommittees.test.ts

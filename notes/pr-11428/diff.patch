@@ -1,0 +1,819 @@
+diff --git a/bindings/napi/BeaconStateView.zig b/bindings/napi/BeaconStateView.zig
+index 5966f2aeab2e..e0b224cf510d 100644
+--- a/bindings/napi/BeaconStateView.zig
++++ b/bindings/napi/BeaconStateView.zig
+@@ -1878,7 +1878,7 @@ pub fn getIndicesInPayloadTimelinessCommittee(self: *BeaconStateView, validator_
+     return js_types.wrap(js.Array, result);
+ }
+ 
+-/// [New in PQ:EIP8558] The attesting set of an epoch from Izar: its core in rank order, its orbit
++/// The attesting set of an epoch from Izar: its core in rank order, its orbit
+ /// sorted by index, and how many candidates the orbit was drawn from.
+ pub fn getAttestingSet(self: *BeaconStateView, epoch_arg: js.Number) !js.Value {
+     const env = js.env();
+diff --git a/packages/beacon-node/src/api/impl/beacon/pool/index.ts b/packages/beacon-node/src/api/impl/beacon/pool/index.ts
+index 3d45b83a7922..8daf042fac71 100644
+--- a/packages/beacon-node/src/api/impl/beacon/pool/index.ts
++++ b/packages/beacon-node/src/api/impl/beacon/pool/index.ts
+@@ -119,7 +119,7 @@ export function getBeaconPoolApi({
+               await validateGossipFnRetryUnknownRoot(validateFn, network, chain, slot, beaconBlockRoot);
+ 
+             if (isForkPostIzar(fork)) {
+-              // [Modified in PQ:EIP8558] Izar attestations are not aggregated, the pool keeps each signature
++              // Izar attestations are not aggregated, the pool keeps each signature
+               const insertOutcome = chain.izarAttestationPool.add(
+                 attestation as SingleAttestation<ForkPostIzar>,
+                 attDataRootHex
+@@ -325,7 +325,7 @@ export function getBeaconPoolApi({
+             const delaySec = chain.clock.secFromSlot(slot, seenTimestampSec);
+             metrics?.gossipPayloadAttestationMessage.elapsedTimeTillReceived.observe({source: OpSource.api}, delaySec);
+ 
+-            // [Modified in PQ:EIP8530] Izar blocks carry no payload attestations, so none is pooled
++            // Izar blocks carry no payload attestations, so none is pooled
+             if (!isForkPostIzar(chain.config.getForkName(slot))) {
+               const insertOutcome = chain.payloadAttestationPool.add(
+                 payloadAttestationMessage,
+diff --git a/packages/beacon-node/src/api/impl/validator/index.ts b/packages/beacon-node/src/api/impl/validator/index.ts
+index 9483a542f5d4..4c47116b4609 100644
+--- a/packages/beacon-node/src/api/impl/validator/index.ts
++++ b/packages/beacon-node/src/api/impl/validator/index.ts
+@@ -2150,7 +2150,7 @@ export function getValidatorApi(
+       await network.prepareBeaconCommitteeSubnets(
+         subscriptions.map(({validatorIndex, slot, isAggregator, committeesAtSlot, committeeIndex}) => ({
+           validatorIndex: validatorIndex,
+-          // [Modified in PQ:EIP8558] One attestation subnet from Izar
++          // One attestation subnet from Izar
+           subnet: computeSubnetForCommitteesAtSlot(
+             slot,
+             committeesAtSlot,
+diff --git a/packages/beacon-node/src/chain/blocks/verifyBlocksSignatures.ts b/packages/beacon-node/src/chain/blocks/verifyBlocksSignatures.ts
+index 5056f37a9d0c..281acba5cb23 100644
+--- a/packages/beacon-node/src/chain/blocks/verifyBlocksSignatures.ts
++++ b/packages/beacon-node/src/chain/blocks/verifyBlocksSignatures.ts
+@@ -33,7 +33,7 @@ export async function verifyBlocksSignatures(
+   attestationShufflingsByBlock: EpochShuffling[][],
+   opts: ImportBlockOpts
+ ): Promise<{verifySignaturesTime: number}> {
+-  // [Modified in PQ:EIP8530] Izar signatures are leanXMSS, which the native state transition verifies
++  // Izar signatures are leanXMSS, which the native state transition verifies
+   if (blocks.length > 0 && config.getForkSeq(blocks[0].message.slot) >= ForkSeq.izar) {
+     return {verifySignaturesTime: Date.now()};
+   }
+diff --git a/packages/beacon-node/src/chain/interface.ts b/packages/beacon-node/src/chain/interface.ts
+index 5f1dfbb971ea..1dd168dcdd60 100644
+--- a/packages/beacon-node/src/chain/interface.ts
++++ b/packages/beacon-node/src/chain/interface.ts
+@@ -136,7 +136,7 @@ export interface IBeaconChain {
+   readonly attestationPool: AttestationPool;
+   readonly aggregatedAttestationPool: AggregatedAttestationPool;
+   readonly singleAttestationPool: SingleAttestationPool;
+-  /** [New in PQ:EIP8558] Verified Izar single attestations, packed into blocks without aggregation */
++  /** Verified Izar single attestations, packed into blocks without aggregation */
+   readonly izarAttestationPool: IzarAttestationPool;
+   readonly proposerTracker: ProposerTracker;
+   readonly telemetry: TelemetrySession | null;
+diff --git a/packages/beacon-node/src/chain/lightClient/index.ts b/packages/beacon-node/src/chain/lightClient/index.ts
+index 64088d98a73b..d850ebe134c1 100644
+--- a/packages/beacon-node/src/chain/lightClient/index.ts
++++ b/packages/beacon-node/src/chain/lightClient/index.ts
+@@ -274,7 +274,7 @@ export class LightClientServer {
+     // So rootSigned will always equal to the parentBlock.
+     const signedBlockRoot = block.parentRoot;
+     const syncPeriod = computeSyncPeriodAtSlot(block.slot);
+-    // [Modified in PQ:EIP8390] No sync committee signs Izar blocks
++    // No sync committee signs Izar blocks
+     if (!("syncAggregate" in block.body)) return;
+ 
+     this.onSyncAggregate(syncPeriod, block.body.syncAggregate, block.slot, signedBlockRoot).catch((e) => {
+diff --git a/packages/beacon-node/src/chain/opPools/izarAttestationPool.ts b/packages/beacon-node/src/chain/opPools/izarAttestationPool.ts
+index dd862bc8cd1e..b70f1b50f16f 100644
+--- a/packages/beacon-node/src/chain/opPools/izarAttestationPool.ts
++++ b/packages/beacon-node/src/chain/opPools/izarAttestationPool.ts
+@@ -39,7 +39,7 @@ type Attester = {committeeIndex: number; signature: Uint8Array};
+ type DataGroup = {data: phase0.AttestationData; attesters: Map<ValidatorIndex, Attester>};
+ 
+ /**
+- * [New in PQ:EIP8558] Izar attestations are not aggregated on the network: a proposer packs the `SingleAttestation`s
++ * Izar attestations are not aggregated on the network: a proposer packs the `SingleAttestation`s
+  * it received into the block's attestations, one per data, each with the signature of every attester in it.
+  *
+  * Only attestations whose signature was verified are added.
+diff --git a/packages/beacon-node/src/chain/produceBlock/produceBlockBody.ts b/packages/beacon-node/src/chain/produceBlock/produceBlockBody.ts
+index 35aa77511615..c75b08505387 100644
+--- a/packages/beacon-node/src/chain/produceBlock/produceBlockBody.ts
++++ b/packages/beacon-node/src/chain/produceBlock/produceBlockBody.ts
+@@ -253,7 +253,7 @@ export async function produceBlockBody<T extends BlockType>(
+     const commonBlockBody = await commonBlockBodyPromise;
+     const gloasBody = Object.assign({}, commonBlockBody) as BeaconBlockBody<ForkPostGloas & ForkPreIzar>;
+     gloasBody.signedExecutionPayloadBid = builderBid;
+-    // [Modified in PQ:EIP8530] Izar blocks carry no payload attestations
++    // Izar blocks carry no payload attestations
+     if (!isForkPostIzar(fork)) {
+       gloasBody.payloadAttestations = this.payloadAttestationPool.getPayloadAttestationsForBlock(
+         parentBlock.blockRoot,
+@@ -387,14 +387,14 @@ export async function produceBlockBody<T extends BlockType>(
+     };
+     const signedBid: gloas.SignedExecutionPayloadBid = {
+       message: bid,
+-      // [Modified in PQ:EIP8530] A self-build bid carries the empty XMSSSignature from Izar
++      // A self-build bid carries the empty XMSSSignature from Izar
+       signature: isForkPostIzar(fork) ? new Uint8Array(XMSS_SIGNATURE_SIZE) : G2_POINT_AT_INFINITY,
+     };
+ 
+     const commonBlockBody = await commonBlockBodyPromise;
+     const gloasBody = Object.assign({}, commonBlockBody) as BeaconBlockBody<ForkPostGloas & ForkPreIzar>;
+     gloasBody.signedExecutionPayloadBid = signedBid;
+-    // [Modified in PQ:EIP8530] Izar blocks carry no payload attestations
++    // Izar blocks carry no payload attestations
+     if (!isForkPostIzar(fork)) {
+       gloasBody.payloadAttestations = this.payloadAttestationPool.getPayloadAttestationsForBlock(
+         parentBlock.blockRoot,
+@@ -1112,7 +1112,7 @@ export async function produceCommonBlockBody<T extends BlockType>(
+       throw Error(`Izar randao reveal must be a serialized VRF proof of ${ssz.izar.VRFProof.fixedSize} bytes`);
+     }
+     return {
+-      // [Modified in PQ:EIP8530] The RANDAO reveal is the proposer's VRF proof for the slot
++      // The RANDAO reveal is the proposer's VRF proof for the slot
+       randaoReveal: ssz.izar.VRFProof.deserialize(randaoReveal),
+       graffiti,
+       proposerSlashings: this.opts.disableProposerSlashings === true ? [] : proposerSlashings,
+diff --git a/packages/beacon-node/src/chain/validation/attestation.ts b/packages/beacon-node/src/chain/validation/attestation.ts
+index 5f772b910991..84bd61c223eb 100644
+--- a/packages/beacon-node/src/chain/validation/attestation.ts
++++ b/packages/beacon-node/src/chain/validation/attestation.ts
+@@ -392,7 +392,6 @@ async function validateAttestationNoSignatureCheck(
+     // -- i.e. `compute_epoch_at_slot(attestation.data.slot) in (get_previous_epoch(state), get_current_epoch(state))`
+     verifyPropagationSlotRange(fork, chain, attestationOrCache.attestation.data.slot);
+ 
+-    // [New in PQ:EIP8558]
+     // [IGNORE] The attestation is for the upgrade epoch or later
+     if (isForkPostIzar(fork) && targetEpoch < chain.config.IZAR_FORK_EPOCH) {
+       throw new AttestationError(GossipAction.IGNORE, {code: AttestationErrorCode.PRE_IZAR_TARGET_EPOCH, targetEpoch});
+@@ -400,7 +399,6 @@ async function validateAttestationNoSignatureCheck(
+   }
+ 
+   if (isForkPostIzar(fork)) {
+-    // [Modified in PQ:EIP8558]
+     // [IGNORE] The head state holds the attesting set of the target epoch: the clock disparity admits a target two
+     // epochs before the head state's
+     const headEpoch = computeEpochAtSlot(chain.forkChoice.getHead().slot);
+diff --git a/packages/beacon-node/src/chain/validation/attesterSlashing.ts b/packages/beacon-node/src/chain/validation/attesterSlashing.ts
+index e309487d9b1a..abb93ab74e24 100644
+--- a/packages/beacon-node/src/chain/validation/attesterSlashing.ts
++++ b/packages/beacon-node/src/chain/validation/attesterSlashing.ts
+@@ -45,7 +45,7 @@ export async function validateAttesterSlashing(
+     throw new AttesterSlashingError(GossipAction.IGNORE, {code: AttesterSlashingErrorCode.DISABLED});
+   }
+ 
+-  // [Modified in PQ:EIP8558] an indexed attestation carries one signature for each attester from Izar
++  // an indexed attestation carries one signature for each attester from Izar
+   if (isIzarAttesterSlashing(attesterSlashing)) {
+     return validateIzarAttesterSlashing(chain, attesterSlashing);
+   }
+@@ -112,7 +112,6 @@ async function validateIzarAttesterSlashing(
+ ): Promise<[Domain, Domain]> {
+   const {attestation1, attestation2} = attesterSlashing;
+ 
+-  // [New in PQ:EIP8558]
+   // [REJECT] The attester slashing carries no more signatures than a block can
+   const signatureCount = attestation1.attestingIndices.length + attestation2.attestingIndices.length;
+   if (signatureCount > MAX_ATTESTER_SLASHING_SIGNATURES_PER_BLOCK) {
+@@ -162,7 +161,6 @@ async function validateIzarAttesterSlashing(
+     });
+   }
+ 
+-  // [Modified in PQ:EIP8530]
+   // [REJECT] Both indexed attestations have a valid signature of each attester
+   const currentSlot = chain.clock.currentSlot;
+   const verifiedDomains = getAttesterSlashingSignatureDomains(chain.config, currentSlot, attesterSlashing);
+diff --git a/packages/beacon-node/src/chain/validation/block.ts b/packages/beacon-node/src/chain/validation/block.ts
+index f47c699e8d9f..4b8ced034c2e 100644
+--- a/packages/beacon-node/src/chain/validation/block.ts
++++ b/packages/beacon-node/src/chain/validation/block.ts
+@@ -131,7 +131,6 @@ export async function validateGossipBlock(
+     throw new BlockGossipError(GossipAction.IGNORE, {code: BlockErrorCode.ALREADY_KNOWN, root: blockRoot});
+   }
+ 
+-  // [New in PQ:EIP8558]
+   // [REJECT] The block's signature counts are within the limits
+   if (isForkPostIzar(fork) && !hasValidSignatureCounts((block as BeaconBlock<ForkPostIzar>).body)) {
+     throw new BlockGossipError(GossipAction.REJECT, {
+@@ -141,7 +140,6 @@ export async function validateGossipBlock(
+     });
+   }
+ 
+-  // [New in PQ:EIP8558]
+   // [REJECT] Each attestation has one signature for each set aggregation bit, and each attester slashing has one
+   // signature for each attesting index
+   if (isForkPostIzar(fork) && !hasOneSignaturePerAttester((block as BeaconBlock<ForkPostIzar>).body)) {
+@@ -388,7 +386,7 @@ export async function validateGossipBlock(
+ }
+ 
+ /**
+- * [New in PQ:EIP8558] `has_valid_signature_counts`: no SSZ type bounds the signatures of a block, so a block carries
++ * `has_valid_signature_counts`: no SSZ type bounds the signatures of a block, so a block carries
+  * no more attestation signatures, and no more attester slashing signatures, than a block can.
+  */
+ export function hasValidSignatureCounts(body: BeaconBlockBody<ForkPostIzar>): boolean {
+@@ -407,7 +405,7 @@ export function hasValidSignatureCounts(body: BeaconBlockBody<ForkPostIzar>): bo
+ }
+ 
+ /**
+- * [New in PQ:EIP8558] `hasValidSignatureCounts` counts attesters, not signatures, so a block could still carry any
++ * `hasValidSignatureCounts` counts attesters, not signatures, so a block could still carry any
+  * number of signatures without this check.
+  */
+ export function hasOneSignaturePerAttester(body: BeaconBlockBody<ForkPostIzar>): boolean {
+diff --git a/packages/beacon-node/src/chain/validation/executionPayloadBid.ts b/packages/beacon-node/src/chain/validation/executionPayloadBid.ts
+index 42249fe6b6f1..66c50f70aeee 100644
+--- a/packages/beacon-node/src/chain/validation/executionPayloadBid.ts
++++ b/packages/beacon-node/src/chain/validation/executionPayloadBid.ts
+@@ -412,7 +412,7 @@ async function validateExecutionPayloadBid(
+     if (
+       requests.builderExits.some(
+         (request) =>
+-          // [Modified in PQ:EIP8530] a request names the leanXMSS key of a builder behind a zero prefix
++          // a request names the leanXMSS key of a builder behind a zero prefix
+           byteArrayEquals(
+             isIzarBid ? request.pubkey.subarray(XMSS_DEPOSIT_PREFIX_LENGTH) : request.pubkey,
+             builder.pubkey
+@@ -434,7 +434,7 @@ async function validateExecutionPayloadBid(
+     signedExecutionPayloadBid.signature
+   );
+ 
+-  // [Modified in PQ:EIP8530] Izar builders sign with leanXMSS keys
++  // Izar builders sign with leanXMSS keys
+   const isValid = isIzarBid
+     ? verifyXmssSignatureSet(chain.pubkeyCache, signatureSet)
+     : await chain.bls.verifySignatureSets([signatureSet]);
+diff --git a/packages/beacon-node/src/chain/validation/executionPayloadEnvelope.ts b/packages/beacon-node/src/chain/validation/executionPayloadEnvelope.ts
+index 55de5c66c32c..b39515c15bec 100644
+--- a/packages/beacon-node/src/chain/validation/executionPayloadEnvelope.ts
++++ b/packages/beacon-node/src/chain/validation/executionPayloadEnvelope.ts
+@@ -318,7 +318,7 @@ async function validateExecutionPayloadEnvelope(
+     payloadInput.proposerIndex
+   );
+ 
+-  // [Modified in PQ:EIP8530] Izar builders and self-building proposers sign with leanXMSS keys
++  // Izar builders and self-building proposers sign with leanXMSS keys
+   const isValid = isForkPostIzar(blockState.forkName)
+     ? verifyXmssSignatureSet(chain.pubkeyCache, signatureSet)
+     : await chain.bls.verifySignatureSets([signatureSet], {verifyOnMainThread: true});
+diff --git a/packages/beacon-node/src/chain/validation/payloadAttestationMessage.ts b/packages/beacon-node/src/chain/validation/payloadAttestationMessage.ts
+index f09ceb88dad7..b58029da4878 100644
+--- a/packages/beacon-node/src/chain/validation/payloadAttestationMessage.ts
++++ b/packages/beacon-node/src/chain/validation/payloadAttestationMessage.ts
+@@ -37,7 +37,7 @@ async function validatePayloadAttestationMessage(
+   prioritizeBls = false
+ ): Promise<PayloadAttestationValidationResult> {
+   const {data, validatorIndex} = payloadAttestationMessage;
+-  // [Modified in PQ:EIP8530] Izar payload attestations carry leanXMSS signatures
++  // Izar payload attestations carry leanXMSS signatures
+   const isIzarMessage = payloadAttestationMessage.signature.length === XMSS_SIGNATURE_SIZE;
+ 
+   // [REJECT] The payload attestation slot is at or after the Gloas fork.
+@@ -48,7 +48,6 @@ async function validatePayloadAttestationMessage(
+     });
+   }
+ 
+-  // [Modified in PQ:EIP8558]
+   // [REJECT] The payload attestation's slot is at or after the Izar fork
+   if (isIzarMessage && computeEpochAtSlot(data.slot) < chain.config.IZAR_FORK_EPOCH) {
+     throw new PayloadAttestationError(GossipAction.REJECT, {
+diff --git a/packages/beacon-node/src/chain/validation/proposerPreferences.ts b/packages/beacon-node/src/chain/validation/proposerPreferences.ts
+index 14cae48b36a6..f2a69bc7361a 100644
+--- a/packages/beacon-node/src/chain/validation/proposerPreferences.ts
++++ b/packages/beacon-node/src/chain/validation/proposerPreferences.ts
+@@ -42,7 +42,6 @@ export async function validateGossipProposerPreferences(
+     });
+   }
+ 
+-  // [New in PQ:EIP8558]
+   // [IGNORE] The proposal epoch is not the upgrade epoch, whose proposers the upgrade draws again from the state at
+   // its start
+   if (proposalEpoch === chain.config.IZAR_FORK_EPOCH && chain.config.IZAR_FORK_EPOCH !== GENESIS_EPOCH) {
+@@ -163,7 +162,7 @@ export async function validateGossipProposerPreferences(
+     signedProposerPreferences.signature
+   );
+ 
+-  // [Modified in PQ:EIP8530] Izar proposers sign with leanXMSS keys
++  // Izar proposers sign with leanXMSS keys
+   const isValid = isForkPostIzar(proposalFork)
+     ? verifyXmssSignatureSet(chain.pubkeyCache, signatureSet)
+     : await chain.bls.verifySignatureSets([signatureSet], {batchable: true});
+diff --git a/packages/beacon-node/src/chain/xmss.ts b/packages/beacon-node/src/chain/xmss.ts
+index bf5e303563d2..f38f3c547704 100644
+--- a/packages/beacon-node/src/chain/xmss.ts
++++ b/packages/beacon-node/src/chain/xmss.ts
+@@ -16,7 +16,7 @@ import {
+ } from "@lodestar/state-transition";
+ import {BLSPubkey, Root, ValidatorIndex} from "@lodestar/types";
+ 
+-/** [New in PQ:EIP8530] The message leanXMSS signs: the signing root followed by zero bytes */
++/** The message leanXMSS signs: the signing root followed by zero bytes */
+ export function xmssMessage(signingRoot: Root): Uint8Array {
+   const message = new Uint8Array(XMSS_MESSAGE_SIZE);
+   message.set(signingRoot);
+diff --git a/packages/beacon-node/src/db/repositories/attesterSlashing.ts b/packages/beacon-node/src/db/repositories/attesterSlashing.ts
+index fca8f82262f4..a193165ff91d 100644
+--- a/packages/beacon-node/src/db/repositories/attesterSlashing.ts
++++ b/packages/beacon-node/src/db/repositories/attesterSlashing.ts
+@@ -25,7 +25,7 @@ export class AttesterSlashingRepository extends Repository<Uint8Array, AttesterS
+     super(config, db, bucket, type, getBucketNameByValue(bucket));
+   }
+ 
+-  // [Modified in PQ:EIP8558] Izar attestations carry a list of leanXMSS signatures
++  // Izar attestations carry a list of leanXMSS signatures
+   encodeValue(value: AttesterSlashing<ForkAll>): Uint8Array {
+     return Array.isArray(value.attestation1.signature)
+       ? ssz.izar.AttesterSlashing.serialize(value as AttesterSlashing<ForkPostIzar>)
+diff --git a/packages/beacon-node/src/db/repositories/proposerPreferences.ts b/packages/beacon-node/src/db/repositories/proposerPreferences.ts
+index 61bdf5da743b..1755b313ac88 100644
+--- a/packages/beacon-node/src/db/repositories/proposerPreferences.ts
++++ b/packages/beacon-node/src/db/repositories/proposerPreferences.ts
+@@ -22,7 +22,7 @@ export class ProposerPreferencesRepository extends Repository<Uint8Array, gloas.
+     return Buffer.concat([intToBytes(proposalSlot, 8, "be"), dependentRoot]);
+   }
+ 
+-  // [Modified in PQ:EIP8530] Izar preferences carry a leanXMSS signature, both types are fixed size
++  // Izar preferences carry a leanXMSS signature, both types are fixed size
+   encodeValue(value: gloas.SignedProposerPreferences): Uint8Array {
+     return value.signature.length === XMSS_SIGNATURE_SIZE
+       ? ssz.izar.SignedProposerPreferences.serialize(value)
+diff --git a/packages/beacon-node/src/db/repositories/proposerSlashing.ts b/packages/beacon-node/src/db/repositories/proposerSlashing.ts
+index 380403f58e22..8ac8f74765b2 100644
+--- a/packages/beacon-node/src/db/repositories/proposerSlashing.ts
++++ b/packages/beacon-node/src/db/repositories/proposerSlashing.ts
+@@ -19,7 +19,7 @@ export class ProposerSlashingRepository extends Repository<ValidatorIndex, phase
+     return bytesToInt(data.subarray(BUCKET_LENGTH), "be");
+   }
+ 
+-  // [Modified in PQ:EIP8530] Izar headers carry a leanXMSS signature, both types are fixed size
++  // Izar headers carry a leanXMSS signature, both types are fixed size
+   encodeValue(value: phase0.ProposerSlashing): Uint8Array {
+     return value.signedHeader1.signature.length === XMSS_SIGNATURE_SIZE
+       ? ssz.izar.ProposerSlashing.serialize(value)
+diff --git a/packages/beacon-node/src/network/gossip/scoringParameters.ts b/packages/beacon-node/src/network/gossip/scoringParameters.ts
+index 298a01831d6c..eb2f26d0828b 100644
+--- a/packages/beacon-node/src/network/gossip/scoringParameters.ts
++++ b/packages/beacon-node/src/network/gossip/scoringParameters.ts
+@@ -168,7 +168,7 @@ function getAllTopicsScoreParams(
+ 
+     const multipleBurstsPerSubnetPerEpoch = committeesPerSlot >= (2 * ATTESTATION_SUBNET_COUNT) / SLOTS_PER_EPOCH;
+     const isPostIzar = isForkPostIzar(boundary.fork);
+-    // [Modified in PQ:EIP8558] the attesting set votes on its own subnets without aggregation, every slot
++    // the attesting set votes on its own subnets without aggregation, every slot
+     const izarAttesterCount = Math.min(activeValidatorCount, config.CORE_SIZE + config.ORBIT_SIZE);
+ 
+     const paramsByType: Record<GossipType, TopicScoreParams> = {
+diff --git a/packages/beacon-node/src/network/gossip/topic.ts b/packages/beacon-node/src/network/gossip/topic.ts
+index ddd518080b1c..61cdd8348307 100644
+--- a/packages/beacon-node/src/network/gossip/topic.ts
++++ b/packages/beacon-node/src/network/gossip/topic.ts
+@@ -274,9 +274,9 @@ export function getCoreTopicsAtFork(
+     topics.push(...getDataColumnSidecarTopics(networkConfig, opts.subscribeAllColumnSubnets));
+   }
+ 
+-  // [Modified in PQ:EIP8390:EIP8530] BLS changes, sync committees and the light client protocol are removed
++  // BLS changes, sync committees and the light client protocol are removed
+   if (isForkPostIzar(fork)) {
+-    // [Modified in PQ:EIP8558] every node subscribes to the attestation subnets
++    // every node subscribes to the attestation subnets
+     for (let subnet = 0; subnet < networkConfig.config.ATTESTATION_SUBNET_COUNT_IZAR; subnet++) {
+       topics.push({type: GossipType.beacon_attestation, subnet});
+     }
+diff --git a/packages/beacon-node/src/network/metadata.ts b/packages/beacon-node/src/network/metadata.ts
+index dc9cc9c6a8b7..5e3af3cabc8a 100644
+--- a/packages/beacon-node/src/network/metadata.ts
++++ b/packages/beacon-node/src/network/metadata.ts
+@@ -136,7 +136,7 @@ export class MetadataController {
+   updateSyncnetsField(epoch: Epoch): void {
+     const forkSeq = this.networkConfig.config.getForkSeq(computeStartSlotAtEpoch(epoch));
+     if (forkSeq >= ForkSeq.izar) {
+-      // [Modified in PQ:EIP8390] sync committees are removed and with them the syncnets field
++      // sync committees are removed and with them the syncnets field
+       this.onSetValue(ENRKey.syncnets, null);
+     } else if (forkSeq >= ForkSeq.altair) {
+       this.onSetValue(ENRKey.syncnets, ssz.altair.SyncSubnets.serialize(this.metadata.syncnets));
+diff --git a/packages/beacon-node/src/network/processor/gossipHandlers.ts b/packages/beacon-node/src/network/processor/gossipHandlers.ts
+index 2d766232ef22..a85ee383a557 100644
+--- a/packages/beacon-node/src/network/processor/gossipHandlers.ts
++++ b/packages/beacon-node/src/network/processor/gossipHandlers.ts
+@@ -1390,7 +1390,7 @@ function getSequentialHandlers(modules: ValidatorFnsModules, options: GossipHand
+         try {
+           const delaySec = chain.clock.secFromSlot(payloadAttestationMessage.data.slot, seenTimestampSec);
+           metrics?.gossipPayloadAttestationMessage.elapsedTimeTillReceived.observe({source: OpSource.gossip}, delaySec);
+-          // [Modified in PQ:EIP8530] Izar blocks carry no payload attestations, only fork choice counts the votes
++          // Izar blocks carry no payload attestations, only fork choice counts the votes
+           if (!isForkPostIzar(topic.boundary.fork)) {
+             try {
+               const nextSlotProposer = chain.getHeadState().getBeaconProposer(payloadAttestationMessage.data.slot + 1);
+@@ -1570,7 +1570,7 @@ function getBatchHandlers(modules: ValidatorFnsModules, options: GossipHandlerOp
+             );
+ 
+             if (isForkPostIzar(fork)) {
+-              // [Modified in PQ:EIP8558] attestations are not aggregated, a proposer packs the single attestations
++              // attestations are not aggregated, a proposer packs the single attestations
+               try {
+                 chain.izarAttestationPool.add(attestation as SingleAttestation<ForkPostIzar>, attDataRootHex);
+               } catch (e) {
+diff --git a/packages/beacon-node/src/network/reqresp/ReqRespBeaconNode.ts b/packages/beacon-node/src/network/reqresp/ReqRespBeaconNode.ts
+index 18df342dbd5b..be7067409f06 100644
+--- a/packages/beacon-node/src/network/reqresp/ReqRespBeaconNode.ts
++++ b/packages/beacon-node/src/network/reqresp/ReqRespBeaconNode.ts
+@@ -251,7 +251,7 @@ export class ReqRespBeaconNode extends ReqResp {
+       );
+     }
+ 
+-    // [Modified in PQ:EIP8390] the light client protocol is removed with the sync committees
++    // the light client protocol is removed with the sync committees
+     if (ForkSeq[fork] >= ForkSeq.altair && ForkSeq[fork] < ForkSeq.izar && !this.disableLightClientServer) {
+       // Should be okay to enable before altair, but for consistency only enable afterwards
+       protocolsAtFork.push(
+@@ -296,7 +296,6 @@ export class ReqRespBeaconNode extends ReqResp {
+     }
+ 
+     if (ForkSeq[fork] >= ForkSeq.izar) {
+-      // [New in PQ:EIP8390]
+       protocolsAtFork.push([protocols.MetadataV4(fork, this.config), this.onMetadata.bind(this)]);
+     }
+ 
+diff --git a/packages/beacon-node/src/network/subnets/attnetsService.ts b/packages/beacon-node/src/network/subnets/attnetsService.ts
+index af88f8016026..7d189314c2a5 100644
+--- a/packages/beacon-node/src/network/subnets/attnetsService.ts
++++ b/packages/beacon-node/src/network/subnets/attnetsService.ts
+@@ -588,7 +588,7 @@ export class AttnetsService implements IAttnetsService {
+     }
+   }
+ 
+-  /** [Modified in PQ:EIP8558] Every node subscribes to the attestation subnets from Izar, as core topics */
++  /** Every node subscribes to the attestation subnets from Izar, as core topics */
+   private getSubnetForkBoundaries(): ForkBoundary[] {
+     return getActiveForkBoundaries(this.config, this.clock.currentEpoch).filter(
+       (boundary) => !isForkPostIzar(boundary.fork)
+diff --git a/packages/beacon-node/src/network/subnets/syncnetsService.ts b/packages/beacon-node/src/network/subnets/syncnetsService.ts
+index c31f33065d8c..039f77115fe3 100644
+--- a/packages/beacon-node/src/network/subnets/syncnetsService.ts
++++ b/packages/beacon-node/src/network/subnets/syncnetsService.ts
+@@ -56,7 +56,7 @@ export class SyncnetsService implements SubnetsService {
+    * Called from the API when validator is a part of a committee.
+    */
+   addCommitteeSubscriptions(subscriptions: CommitteeSubscription[]): void {
+-    // [Modified in PQ:EIP8390] sync committees are removed
++    // sync committees are removed
+     if (isForkPostIzar(this.config.getForkName(this.clock.currentSlot))) {
+       return;
+     }
+diff --git a/packages/beacon-node/src/network/subnets/util.ts b/packages/beacon-node/src/network/subnets/util.ts
+index 757fa60abc10..01f8a0def185 100644
+--- a/packages/beacon-node/src/network/subnets/util.ts
++++ b/packages/beacon-node/src/network/subnets/util.ts
+@@ -15,7 +15,6 @@ import {NodeId} from "./interface.js";
+  * Spec https://github.com/ethereum/consensus-specs/blob/v1.4.0-alpha.3/specs/phase0/p2p-interface.md
+  */
+ export function computeSubscribedSubnet(config: ChainForkConfig, nodeId: NodeId, epoch: Epoch): number[] {
+-  // [Modified in PQ:EIP8558]
+   const isPostIzar = config.getForkSeq(computeStartSlotAtEpoch(epoch)) >= ForkSeq.izar;
+   const subnetCount = isPostIzar ? config.ATTESTATION_SUBNET_COUNT_IZAR : ATTESTATION_SUBNET_COUNT;
+   const subnetsPerNode = isPostIzar ? config.SUBNETS_PER_NODE_IZAR : config.SUBNETS_PER_NODE;
+diff --git a/packages/fork-choice/src/protoArray/interface.ts b/packages/fork-choice/src/protoArray/interface.ts
+index 1044fe661b24..1cb261ebf984 100644
+--- a/packages/fork-choice/src/protoArray/interface.ts
++++ b/packages/fork-choice/src/protoArray/interface.ts
+@@ -139,10 +139,10 @@ export type BlockExtraMeta =
+  */
+ 
+ export type ProtoBlock = BlockExtraMeta & {
+-  /** [Modified in PQ:EIP8530] Members of the block's payload timeliness committee, `PTC_SIZE` when not set */
++  /** Members of the block's payload timeliness committee, `PTC_SIZE` when not set */
+   ptcSize?: number;
+   /**
+-   * [New in PQ:EIP8558] Percent of the PTC by which its votes must lean to overrule the proposer in
++   * Percent of the PTC by which its votes must lean to overrule the proposer in
+    * `should_extend_payload`, `PROPOSER_SCORE_BOOST` from the last block before Izar and not set before
+    */
+   payloadVoteMarginPercent?: number;
+diff --git a/packages/fork-choice/src/protoArray/protoArray.ts b/packages/fork-choice/src/protoArray/protoArray.ts
+index 6d93edce447b..a6137e4d8a61 100644
+--- a/packages/fork-choice/src/protoArray/protoArray.ts
++++ b/packages/fork-choice/src/protoArray/protoArray.ts
+@@ -38,7 +38,7 @@ function dataAvailabilityTimelyThreshold(votes: BitArray): number {
+ }
+ 
+ /**
+- * [New in PQ:EIP8558] has_payload_vote_margin: the votes in favor exceed those against by more than
++ * has_payload_vote_margin: the votes in favor exceed those against by more than
+  * `marginPercent` percent of the PTC
+  */
+ function hasPayloadVoteMargin(attended: BitArray, yes: BitArray, marginPercent: number): boolean {
+@@ -933,7 +933,7 @@ export class ProtoArray {
+   }
+ 
+   /**
+-   * [New in PQ:EIP8558] From Izar, the PTC view overrules the proposer only when both its timeliness and its data
++   * From Izar, the PTC view overrules the proposer only when both its timeliness and its data
+    * availability votes lean by `has_payload_vote_margin`
+    */
+   private hasPayloadVoteMargins(blockRoot: RootHex): boolean {
+diff --git a/packages/state-transition/src/stateView/interface.ts b/packages/state-transition/src/stateView/interface.ts
+index f62a231df73d..ef95ffe8178d 100644
+--- a/packages/state-transition/src/stateView/interface.ts
++++ b/packages/state-transition/src/stateView/interface.ts
+@@ -105,7 +105,7 @@ export interface IBeaconStateView {
+   getShufflingAtEpoch(epoch: Epoch): EpochShuffling;
+   getBeaconCommittee(slot: Slot, index: CommitteeIndex): Uint32Array;
+   getBeaconCommitteeCountPerSlot(epoch: Epoch): number;
+-  /** [New in PQ:EIP8558] The attesting set of an epoch from Izar: its core in rank order and its sorted orbit */
++  /** The attesting set of an epoch from Izar: its core in rank order and its sorted orbit */
+   getAttestingSet(epoch: Epoch): {core: Uint32Array; orbit: Uint32Array};
+   // Decision roots
+   previousDecisionRoot: RootHex;
+diff --git a/packages/state-transition/src/stateView/nativeBeaconStateView.ts b/packages/state-transition/src/stateView/nativeBeaconStateView.ts
+index b8acc4c76e45..0c3673906cc2 100644
+--- a/packages/state-transition/src/stateView/nativeBeaconStateView.ts
++++ b/packages/state-transition/src/stateView/nativeBeaconStateView.ts
+@@ -984,7 +984,7 @@ export class NativeBeaconStateView implements IBeaconStateViewLatestFork {
+ const BLS_PUBKEY_LENGTH = 48;
+ 
+ /**
+- * [New in PQ:EIP8530] An Izar validator has a leanXMSS public key and an execution address. Consumers of
++ * An Izar validator has a leanXMSS public key and an execution address. Consumers of
+  * `phase0.Validator` get the key in its 48-byte deposit form behind `XMSS_DEPOSIT_PREFIX` and compounding withdrawal
+  * credentials for the address. A validator that had BLS withdrawal credentials at the upgrade has no address.
+  */
+diff --git a/src/fork_choice/store.zig b/src/fork_choice/store.zig
+index 39a225940c5e..43b40785e82c 100644
+--- a/src/fork_choice/store.zig
++++ b/src/fork_choice/store.zig
+@@ -1251,7 +1251,7 @@ pub const Store = struct {
+     fn indexPtcMessages(self: *const Store, block: AnyBeaconBlock, post_state: *CachedBeaconState, out: *PtcMessages) !void {
+         if (try post_state.state.slot() == 0) return;
+         switch (block.forkSeq()) {
+-            // [Modified in PQ:EIP8530] Izar blocks carry no payload attestations
++            // Izar blocks carry no payload attestations
+             .izar => return,
+             inline .gloas, .heze => |fork| {
+                 const typed = block.castToFork(.full, fork);
+@@ -1299,7 +1299,7 @@ pub const Store = struct {
+             }
+         }
+         if (target.epoch != computeEpochAtSlot(data.slot)) return error.AttestationTargetEpochSlotMismatch;
+-        // [New in Izar:EIP8558] Votes with a target before the upgrade are not considered
++        // Votes with a target before the upgrade are not considered
+         const izar_epoch = self.config.chain.IZAR_FORK_EPOCH;
+         if (target.epoch < izar_epoch and self.currentEpoch() >= izar_epoch) return error.AttestationTargetBeforeIzar;
+         if (!self.hasBlock(target.root)) return error.UnknownAttestationTarget;
+@@ -1392,7 +1392,7 @@ pub const Store = struct {
+     fn drainQueuedMessages(self: *Store, current_slot: Slot) void {
+         const queued = self.queued_votes.items;
+         std.debug.assert(queued.len <= self.latest_votes.items.len);
+-        // [New in Izar:EIP8558] Votes with a target before the upgrade are not considered
++        // Votes with a target before the upgrade are not considered
+         const first_slot = if (self.config.forkSeq(current_slot).gte(.izar)) computeStartSlotAtEpoch(self.config.chain.IZAR_FORK_EPOCH) else 0;
+         var validators = self.queued_validators.iterator(.{});
+         // Stops at the last queued validator instead of scanning the empty words after it.
+@@ -1868,7 +1868,7 @@ pub const Store = struct {
+     pub fn shouldExtendPayload(self: *const Store, block: BlockIndex) Error!bool {
+         if (self.blockSlot(block) + 1 != self.currentSlot()) return error.PayloadNotFromPreviousSlot;
+         if (!self.isPayloadVerified(block)) return false;
+-        // [New in Izar:EIP8558] Blocks no longer carry PTC votes, so the PTC overrules the proposer only by a
++        // Blocks no longer carry PTC votes, so the PTC overrules the proposer only by a
+         // margin. This holds from the first Izar slot, also for the last block before the upgrade.
+         const needs_margin = self.config.forkSeq(self.currentSlot()).gte(.izar);
+         const payload_is_timely = self.payloadTimeliness(block, true) and
+diff --git a/src/state_transition/block/process_attestation_altair.zig b/src/state_transition/block/process_attestation_altair.zig
+index 5d3a790c9ed2..bcdcfab1be8c 100644
+--- a/src/state_transition/block/process_attestation_altair.zig
++++ b/src/state_transition/block/process_attestation_altair.zig
+@@ -118,7 +118,7 @@ pub fn processAttestationsAltair(
+     const attesting_indices_buffer = try allocator.alloc(ValidatorIndex, max_bit_len);
+     defer allocator.free(attesting_indices_buffer);
+ 
+-    // [New in PQ:EIP8558] The orbits of the current and previous epochs, whose attesters are
++    // The orbits of the current and previous epochs, whose attesters are
+     // rewarded more for attesting less often
+     var orbits: [2]?attesting_set.AttestingSet = .{ null, null };
+     defer for (&orbits) |*orbit| if (orbit.*) |*set| set.deinit(allocator);
+@@ -210,7 +210,7 @@ pub fn processAttestationsAltair(
+             if ((flags_new_set & TIMELY_HEAD) == TIMELY_HEAD) total_weight += flag_weights[c.TIMELY_HEAD_FLAG_INDEX];
+ 
+             if (orbit) |set| {
+-                // [Modified in PQ:EIP8558] `get_attester_base_reward`
++                // `get_attester_base_reward`
+                 var base_reward = @as(u64, effective_balance_increments[validator_index]) * epoch_cache.base_reward_per_increment;
+                 if (set.isInOrbit(validator_index)) base_reward = @divFloor(base_reward * set.orbit_candidate_count, set.orbit.len);
+                 proposer_reward_numerator_pq += base_reward * total_weight;
+@@ -239,7 +239,7 @@ pub fn processAttestationsAltair(
+         proposer_reward += @divFloor(proposer_reward_numerator, PROPOSER_REWARD_DOMINATOR);
+     }
+ 
+-    // [New in PQ:EIP8558] Orbit signatures are bounded so that after missed slots the rest is left
++    // Orbit signatures are bounded so that after missed slots the rest is left
+     // to the core, whose votes count toward justification
+     if (comptime fork.gte(.izar)) {
+         if (orbit_signature_count > preset.MAX_ORBIT_ATTESTATION_SIGNATURES_PER_BLOCK) try Diagnostics.fail(
+@@ -271,7 +271,7 @@ pub fn processAttestationsAltair(
+     proposer_rewards.attestations = proposer_reward;
+ }
+ 
+-/// [Modified in PQ:EIP8530:EIP8558] `is_valid_indexed_attestation`: one XMSS signature for each
++/// `is_valid_indexed_attestation`: one XMSS signature for each
+ /// attester, in the order of their validator indices. The count is checked even when signatures
+ /// are not verified.
+ fn verifyXmssAttestation(
+diff --git a/src/state_transition/block/process_block.zig b/src/state_transition/block/process_block.zig
+index de012d01cd8f..5afd0211c0f7 100644
+--- a/src/state_transition/block/process_block.zig
++++ b/src/state_transition/block/process_block.zig
+@@ -186,7 +186,7 @@ pub fn processBlock(
+         .{ .step = .processOperations },
+         time.durationSeconds(time.since(io, timer)),
+     );
+-    // [Modified in PQ:EIP8390] Izar removes the sync committees
++    // Izar removes the sync committees
+     if (comptime fork.gte(.altair) and fork.lt(.izar)) {
+         timer = time.start(io);
+         step = "processSyncAggregate";
+diff --git a/src/state_transition/block/process_deposit_request.zig b/src/state_transition/block/process_deposit_request.zig
+index 4554490ca071..889839573323 100644
+--- a/src/state_transition/block/process_deposit_request.zig
++++ b/src/state_transition/block/process_deposit_request.zig
+@@ -28,7 +28,7 @@ pub fn processDepositRequest(comptime fork: ForkSeq, state: *BeaconState(fork),
+     try pending_deposits.pushValue(&pending_deposit);
+ }
+ 
+-/// [Modified in PQ:EIP8530] A deposit request that names a BLS public key is ignored, and its
++/// A deposit request that names a BLS public key is ignored, and its
+ /// amount is not credited.
+ pub fn processDepositRequestIzar(state: *BeaconState(.izar), deposit_request: *const DepositRequest) !void {
+     if (izar.isLegacyPubkey(&deposit_request.pubkey)) return;
+diff --git a/src/state_transition/block/process_execution_payload_bid.zig b/src/state_transition/block/process_execution_payload_bid.zig
+index 571e302bed63..650df53cc3b8 100644
+--- a/src/state_transition/block/process_execution_payload_bid.zig
++++ b/src/state_transition/block/process_execution_payload_bid.zig
+@@ -47,7 +47,7 @@ pub fn processExecutionPayloadBid(
+         if (amount != 0) {
+             try Diagnostics.fail(diag, error.SelfBuildNonZeroAmount, "expected=0 actual={d}", .{amount});
+         }
+-        // [Modified in PQ:EIP8530] From Izar a self-build carries the empty XMSS signature
++        // From Izar a self-build carries the empty XMSS signature
+         const empty_signature = if (comptime fork.gte(.izar)) @as([c.XMSS_SIGNATURE_SIZE]u8, @splat(0)) else c.G2_POINT_AT_INFINITY;
+         if (!std.mem.eql(u8, &signed_bid.signature, &empty_signature)) {
+             try Diagnostics.fail(
+diff --git a/src/state_transition/block/process_operations.zig b/src/state_transition/block/process_operations.zig
+index cfd18c002dfa..d0936ba0ae95 100644
+--- a/src/state_transition/block/process_operations.zig
++++ b/src/state_transition/block/process_operations.zig
+@@ -53,7 +53,7 @@ pub fn processOperations(
+ 
+     const current_epoch = epoch_cache.epoch;
+ 
+-    // [New in PQ:EIP8558] No SSZ type bounds the signatures of a block
++    // No SSZ type bounds the signatures of a block
+     if (comptime fork.gte(.izar)) try assertValidSignatureCounts(&body.inner, opts.diagnostics);
+ 
+     {
+@@ -126,7 +126,7 @@ pub fn processOperations(
+         );
+     }
+ 
+-    // [Modified in PQ:EIP8530] Izar removes BLS to execution changes
++    // Izar removes BLS to execution changes
+     if (comptime fork.gte(.capella) and fork.lt(.izar)) {
+         const timer = time.start(io);
+         for (body.inner.bls_to_execution_changes.items, 0..) |*bls_to_execution_change, i| {
+@@ -139,7 +139,7 @@ pub fn processOperations(
+         );
+     }
+ 
+-    // [Modified in PQ:EIP8530] Izar blocks carry no payload attestations
++    // Izar blocks carry no payload attestations
+     if (comptime fork.gte(.gloas) and fork.lt(.izar)) {
+         for (body.inner.payload_attestations.items, 0..) |*attestation, i| {
+             errdefer Diagnostics.fallback(opts.diagnostics, "operation=payload_attestations index={d}", .{i});
+@@ -188,7 +188,7 @@ pub fn processOperations(
+     }
+ }
+ 
+-/// [New in PQ:EIP8558] `has_valid_signature_counts`: a block carries no more attestation signatures,
++/// `has_valid_signature_counts`: a block carries no more attestation signatures,
+ /// counting those of its attester slashings, and no more attester slashing signatures than a
+ /// block can. Block processing and the `beacon_block` gossip topic both check it.
+ pub fn hasValidSignatureCounts(body: *const ForkTypes(.izar).BeaconBlockBody.Type) bool {
+diff --git a/src/state_transition/block/process_randao.zig b/src/state_transition/block/process_randao.zig
+index c979d35beedc..20fa9866c05f 100644
+--- a/src/state_transition/block/process_randao.zig
++++ b/src/state_transition/block/process_randao.zig
+@@ -60,7 +60,7 @@ pub fn processRandao(
+     try state.setRandaoMix(epoch, &randao_mix);
+ }
+ 
+-/// [Modified in PQ:EIP8530] The RANDAO reveal is the proposer's VRF proof for the slot: the secret
++/// The RANDAO reveal is the proposer's VRF proof for the slot: the secret
+ /// that the leaf at the slot of the tree under its VRF root commits to. It is checked whatever the
+ /// signature verification options, since it is no signature.
+ fn processVrfRandao(
+diff --git a/src/state_transition/block/validate_indexed_attestation.zig b/src/state_transition/block/validate_indexed_attestation.zig
+index e0a2c4ab094c..1d68cb481728 100644
+--- a/src/state_transition/block/validate_indexed_attestation.zig
++++ b/src/state_transition/block/validate_indexed_attestation.zig
+@@ -49,7 +49,7 @@ pub fn validateIndexedAttestation(
+         try Diagnostics.fail(diag, invalid, field ++ ".attesting_indices validator_index={d} validator_count={d}", .{ highest, validators_count });
+     }
+     if (comptime fork.gte(.izar)) {
+-        // [Modified in PQ:EIP8530:EIP8558] One XMSS signature for each index, in the same order.
++        // One XMSS signature for each index, in the same order.
+         // The count is checked even when signatures are not verified.
+         const signatures = indexed_attestation.signature.items;
+         if (signatures.len != indices.len) {
+diff --git a/src/state_transition/epoch/get_rewards_and_penalties.zig b/src/state_transition/epoch/get_rewards_and_penalties.zig
+index 3badda89ee0c..6693520dd925 100644
+--- a/src/state_transition/epoch/get_rewards_and_penalties.zig
++++ b/src/state_transition/epoch/get_rewards_and_penalties.zig
+@@ -193,7 +193,7 @@ fn rewardsChunk(scan_ptr: *const RewardsScan, chunk: validator_chunks.Chunk) voi
+     scan.non_target_counts[chunk.index] = non_target_count;
+ }
+ 
+-/// [Modified in PQ:EIP8558] `get_flag_index_deltas` and `get_inactivity_penalty_deltas` from
++/// `get_flag_index_deltas` and `get_inactivity_penalty_deltas` from
+ /// Izar. Participation is weighed against the stake of the previous epoch's attesting set, with
+ /// the PQ flag weights. The flag rewards and penalties of an unslashed orbit validator are each
+ /// multiplied by the orbit's candidate count over its size; inactivity penalties are not.
+diff --git a/src/state_transition/epoch/process_epoch.zig b/src/state_transition/epoch/process_epoch.zig
+index ef94251697f4..5daa8aae72f8 100644
+--- a/src/state_transition/epoch/process_epoch.zig
++++ b/src/state_transition/epoch/process_epoch.zig
+@@ -132,7 +132,7 @@ pub fn processEpoch(
+         try observeEpochTransitionStep(.{ .step = .process_participation_flag_updates }, @as(u64, @intCast(time.since(io, timer).nanoseconds)));
+     }
+ 
+-    // [Modified in PQ:EIP8390] Izar removes the sync committees
++    // Izar removes the sync committees
+     if (comptime fork.gte(.altair) and fork.lt(.izar)) {
+         timer = time.start(io);
+         step = "process_sync_committee_updates";
+diff --git a/src/state_transition/epoch/process_justification_and_finalization.zig b/src/state_transition/epoch/process_justification_and_finalization.zig
+index 3e6666e191cd..73d82d99c909 100644
+--- a/src/state_transition/epoch/process_justification_and_finalization.zig
++++ b/src/state_transition/epoch/process_justification_and_finalization.zig
+@@ -25,7 +25,7 @@ pub fn processJustificationAndFinalization(
+     if (cache.current_epoch <= GENESIS_EPOCH + 1) {
+         return;
+     }
+-    // [Modified in PQ:EIP8558] Only target votes of the core count, against the stake of the
++    // Only target votes of the core count, against the stake of the
+     // current epoch's core
+     if (comptime fork.gte(.izar)) {
+         const izar = cache.izar orelse return error.MissingAttestingSets;
+diff --git a/src/state_transition/signature_sets/proposer.zig b/src/state_transition/signature_sets/proposer.zig
+index cfba2cac7cca..c0757c38d594 100644
+--- a/src/state_transition/signature_sets/proposer.zig
++++ b/src/state_transition/signature_sets/proposer.zig
+@@ -19,7 +19,7 @@ pub fn verifyProposerSignature(
+     signed_block: AnySignedBeaconBlock,
+     diag: ?*Diagnostics,
+ ) !bool {
+-    // [Modified in PQ:EIP8530] Izar blocks are signed with the proposer's XMSS key
++    // Izar blocks are signed with the proposer's XMSS key
+     if (signed_block == .full_izar) {
+         const block = signed_block.beaconBlock();
+         const domain = try config.getDomain(epoch_cache.epoch, c.DOMAIN_BEACON_PROPOSER, block.slot());
+diff --git a/src/state_transition/utils/balance.zig b/src/state_transition/utils/balance.zig
+index 993469e2b16a..fcaa3a816f9f 100644
+--- a/src/state_transition/utils/balance.zig
++++ b/src/state_transition/utils/balance.zig
+@@ -54,7 +54,7 @@ pub fn getEffectiveBalanceIncrementsZeroInactiveInto(cached_state: *CachedBeacon
+     }
+ }
+ 
+-/// [Modified in PQ:EIP8558] `get_fork_choice_indices`: fork choice counts the latest messages of
++/// `get_fork_choice_indices`: fork choice counts the latest messages of
+ /// the unslashed core of the state's epoch only, so every other validator weighs nothing.
+ fn getCoreEffectiveBalanceIncrementsInto(cached_state: *CachedBeaconState, out: []u16) !void {
+     const state = cached_state.state.castToFork(.izar);
+diff --git a/src/state_transition/utils/seed.zig b/src/state_transition/utils/seed.zig
+index ed914833587c..d24f722fccad 100644
+--- a/src/state_transition/utils/seed.zig
++++ b/src/state_transition/utils/seed.zig
+@@ -135,7 +135,7 @@ pub fn getSeed(comptime fork: ForkSeq, state: *BeaconState(fork), epoch: Epoch,
+     Sha256.hash(buffer[0..], out, .{});
+ }
+ 
+-/// [Modified in Izar] Izar draws `PTC_SIZE_IZAR` members.
++/// Izar draws `PTC_SIZE_IZAR` members.
+ pub fn ptcSize(comptime fork: ForkSeq) usize {
+     return if (comptime fork.gte(.izar)) preset.PTC_SIZE_IZAR else preset.PTC_SIZE;
+ }
+diff --git a/src/state_transition/utils/unrealized_checkpoints.zig b/src/state_transition/utils/unrealized_checkpoints.zig
+index 0de6a3e1d516..38ce2e259d90 100644
+--- a/src/state_transition/utils/unrealized_checkpoints.zig
++++ b/src/state_transition/utils/unrealized_checkpoints.zig
+@@ -81,7 +81,7 @@ pub fn computeUnrealizedCheckpoints(allocator: std.mem.Allocator, io: std.Io, ca
+     var previous_epoch_target_balance = @max(epoch_cache.previous_target_unslashed_balance_increments, 1);
+     var current_epoch_target_balance = @max(epoch_cache.current_target_unslashed_balance_increments, 1);
+ 
+-    // [Modified in PQ:EIP8558] Epoch processing justifies on the core only (`IzarEpochData`), and the epoch
++    // Epoch processing justifies on the core only (`IzarEpochData`), and the epoch
+     // cache keeps no progressive balances. Weigh the same balances here.
+     if (cached_state.state.forkSeq() == .izar) {
+         const balances = try computeIzarCoreBalances(allocator, cached_state, cached_state.state.castToFork(.izar), current_epoch);

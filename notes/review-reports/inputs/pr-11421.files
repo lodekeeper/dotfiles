@@ -1,0 +1,8 @@
+packages/beacon-node/src/chain/blocks/verifyBlock.ts
+packages/beacon-node/src/chain/blocks/verifyBlocksSignatures.ts
+packages/beacon-node/src/chain/blocks/verifyBlocksStateTransitionOnly.ts
+packages/beacon-node/src/sync/unknownBlock.ts
+packages/beacon-node/test/unit/chain/blocks/verifyBlock.test.ts
+packages/beacon-node/test/unit/chain/blocks/verifyBlocksSignatures.test.ts
+packages/beacon-node/test/unit/chain/blocks/verifyBlocksStateTransitionOnly.test.ts
+packages/beacon-node/test/unit/sync/unknownBlock.test.ts

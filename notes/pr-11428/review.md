@@ -1,0 +1,3 @@
+Checked on `6a59eb3`. Every changed line is a comment, and each new line is the old one with only the `[New|Modified in …]` tag stripped (63 rewritten, 10 tag-only lines dropped). No code changed and no comment text was lost.
+
+On the head, and merged onto the current base `ac56029`, the only tags left outside the SSZ containers are the quoted spec line in `epochTransitionCache.ts:314` and its Zig mirror in `epoch_transition_cache.zig`, the same exception unstable has. The comments that lost their tag all sit above an `isForkPostIzar` / `ForkSeq.izar` check, so the code still shows which fork they apply to.

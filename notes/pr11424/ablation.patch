@@ -1,0 +1,89 @@
+diff --git a/packages/beacon-node/test/spec/presets/networking.test.ts b/packages/beacon-node/test/spec/presets/networking.test.ts
+index f736e814ea..b9a2074e28 100644
+--- a/packages/beacon-node/test/spec/presets/networking.test.ts
++++ b/packages/beacon-node/test/spec/presets/networking.test.ts
+@@ -60,7 +60,7 @@ function runNetworkingFnTests(testHandler: string, testSuite: string, testSuiteD
+ }
+ 
+ /** Matched against `<handler>/<testCase>` */
+-const skippedGossipTests: RegExp[] = [
++const skippedGossipTests: RegExp[] = process.env.ABL_NOSKIP ? [] : [
+   // A bid parent block hash that matches neither payload variant of the parent is ignored as an unknown parent
+   // payload instead of rejected
+   /^gossip_beacon_block\/gossip_beacon_block__reject_bid_not_on_parent_execution_head$/,
+diff --git a/packages/beacon-node/test/spec/utils/gossipValidation.ts b/packages/beacon-node/test/spec/utils/gossipValidation.ts
+index c1ce295bd1..7fffd6d03a 100644
+--- a/packages/beacon-node/test/spec/utils/gossipValidation.ts
++++ b/packages/beacon-node/test/spec/utils/gossipValidation.ts
+@@ -487,7 +487,7 @@ export async function runGossipValidationTest(
+   // Lodestar derives the fork of a state or block from its slot. Some vectors have Gloas states and blocks from before
+   // their Gloas fork epoch, so Gloas is active from genesis until the messages are validated.
+   const beaconConfig = createBeaconConfig(
+-    isForkPostGloas(fork) ? {...testCaseConfig, GLOAS_FORK_EPOCH: 0} : testCaseConfig,
++    isForkPostGloas(fork) && !process.env.ABL_GLOAS0 ? {...testCaseConfig, GLOAS_FORK_EPOCH: 0} : testCaseConfig,
+     anchorState.genesisValidatorsRoot
+   );
+ 
+@@ -509,7 +509,7 @@ export async function runGossipValidationTest(
+     signal: controller.signal,
+     logger: testLogger("executionEngine"),
+   });
+-  const anchorStateView = meta.blocks
++  const anchorStateView = meta.blocks && !process.env.ABL_ANCHOR
+     ? createAnchorStateForBlock(
+         fork,
+         anchorState,
+@@ -567,7 +567,7 @@ export async function runGossipValidationTest(
+     ): Promise<void> => {
+       // Lodestar ignores the envelope of an imported payload as already known, the spec only one that was seen on
+       // gossip. An envelope that is also a message is therefore validated before its payload is imported.
+-      if (meta.messages.some(({message}) => message === payloadName)) {
++      if (!process.env.ABL_ENVELOPE_CACHE && meta.messages.some(({message}) => message === payloadName)) {
+         const envelope = sszTypesFor(fork as ForkPostGloas).SignedExecutionPayloadEnvelope.deserialize(
+           loadSszSnappy(testCaseDir, payloadName)
+         );
+@@ -669,7 +669,7 @@ export async function runGossipValidationTest(
+         chain.forkChoice.updateTime(slot);
+ 
+         // A late block arrives at the end of its slot
+-        const seenTimestampSec = blockEntry.late ? computeTimeAtSlot(beaconConfig, slot + 1, genesisTimeSec) : 0;
++        const seenTimestampSec = blockEntry.late && !process.env.ABL_LATE ? computeTimeAtSlot(beaconConfig, slot + 1, genesisTimeSec) : 0;
+         const blockProps = {
+           forkName: fork,
+           blockRootHex,
+@@ -725,14 +725,14 @@ export async function runGossipValidationTest(
+       }
+     }
+ 
+-    (chain as {config: BeaconConfig}).config = createBeaconConfig(testCaseConfig, anchorState.genesisValidatorsRoot);
++    if (!process.env.ABL_GLOAS0) (chain as {config: BeaconConfig}).config = createBeaconConfig(testCaseConfig, anchorState.genesisValidatorsRoot);
+ 
+     // The spec only marks the proposer of a gossip block as seen, Lodestar that of every imported block
+-    chain.seenBlockProposers["proposerIndexesBySlot"].clear();
++    if (!process.env.ABL_PROPOSER_CLEAR) chain.seenBlockProposers["proposerIndexesBySlot"].clear();
+ 
+     // Most of the vectors sign unknown blocks. Lodestar ignores those ahead of the spec, see
+     // https://github.com/ethereum/consensus-specs/pull/4015
+-    if (topic === GossipType.sync_committee || topic === GossipType.sync_committee_contribution_and_proof) {
++    if (!process.env.ABL_SYNC_STUB && (topic === GossipType.sync_committee || topic === GossipType.sync_committee_contribution_and_proof)) {
+       chain.forkChoice.hasBlockHex = () => true;
+     }
+ 
+@@ -741,7 +741,7 @@ export async function runGossipValidationTest(
+       // The bid and preferences rules only consult the finalized checkpoint of the state. The bid vectors finalize the
+       // epoch before the current one, which a chain cannot. Fork choice would no longer know the dependent block of the
+       // preferences, which is older than the finalized block.
+-      if (topic === GossipType.execution_payload_bid) {
++      if (topic === GossipType.execution_payload_bid && !process.env.ABL_STATE_FINALIZED) {
+         setStateFinalizedCheckpoint(chain, finalizedCheckpoint);
+       } else {
+         setFinalizedCheckpoint(chain, finalizedCheckpoint);
+@@ -761,7 +761,7 @@ export async function runGossipValidationTest(
+     for (const message of meta.messages) {
+       if (message.current_time_ms !== undefined) {
+         clock.setCurrentTimeMs(Number(message.current_time_ms));
+-        await precomputeEpochTransition(chain);
++        if (!process.env.ABL_PRECOMPUTE) await precomputeEpochTransition(chain);
+       }
+ 
+       const result =
