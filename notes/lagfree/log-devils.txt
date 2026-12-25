@@ -1,0 +1,23 @@
+Permission allow rule (.claude/settings.json): Bash(pnpm --filter * build) has a wildcard before the rest of the command, so it also matches any options inserted at that position and approves them without a prompt. Replace that * with the exact value you mean, or only use * after the subcommand.
+Permission allow rule (.claude/settings.json): Bash(pnpm --filter * check-types) has a wildcard before the rest of the command, so it also matches any options inserted at that position and approves them without a prompt. Replace that * with the exact value you mean, or only use * after the subcommand.
+Only partly. Code can stop event loop lag from causing false-positive bid timeouts, but it can't remove the buffer entirely, and deferring only the HTTP abort doesn't fix the problem. Full report: `~/.openclaw/workspace/notes/lagfree/REPORT-devils.md`. Scripts and output are in `/tmp/lagfree-exp/devils/`; each case ran 20 times on Node 24.22.1 (bundled undici 7.30.1).
+
+**Findings**
+- **The race cutoff drops the bid too.** The cutoff in `produceBlockV4` (`validator/index.ts:1061`) is a plain `sleep`. With the HTTP abort deferred and the race left as is, the request kept the bid but the race dropped it in 20/20 runs. Deferring both kept it 20/20. The `resolveOrRacePromises` cutoff timer (`promise.ts:129`) is also a plain `sleep` and needs the same treatment.
+- **Some allowance past the deadline is still needed, for network reasons rather than lag.**
+  - builder-specs#205 gives builders "until `Date-Milliseconds` + tolerance to *provide*" a bid. A builder that sends right at the deadline arrives one network hop later, plus any clock difference between us and them.
+  - Lag before the request is sent also eats into the builder's window, and no receive-side fix helps. On a reused connection, undici holds the request until the next loop turn (`undici.js:7925-7950`). Work queued ahead of it delayed the request reaching the server by 200 ms in 20/20 runs. Bid requests always go out on a reused connection, because `checkStatus()` (`prepareNextSlot.ts:709`) connects to every builder beforehand.
+- **p2p bids can't be made lag-proof this way.** They only enter the pool after an async BLS check (`gossipHandlers.ts:1406-1411`), and the pool is read on a plain timer.
+- **One deferred turn is a Linux/macOS behavior.** undici uses the same deferral for its own connect timeout and needs two turns on Windows (`undici.js:1950-1980`). It also doesn't cover responses larger than about 64 KiB (Node's stream buffer limit), which bids never reach.
+- **Deferral also accepts bids that arrive after the deadline,** if a stall overlaps their arrival: 17/20 runs accepted a bid 150 ms late, 16/20 one that was 1.4 s late. The spec doesn't forbid this, but tests must not rely on it.
+- **Tests can easily pass on unfixed code.** A lag injected with `setTimeout(() => busy())` runs inside the timers phase, and the response gets read first anyway. Inject the stall from an I/O callback, as `race-poll-stall.mjs` does.
+
+**The cost of 250 ms is about unresponsive builders.** `Promise.all` (`apiClient.ts:149`) makes bid selection wait for the slowest builder. The cost is zero when every builder answers. One that never answers (pk910 times out on about 96% of Hoodi requests, per the brief) holds selection for the full 250 ms extra. The buffer also quietly gives p2p bids that extra time today, so shrinking it changes p2p behavior.
+
+**Recommendation**
+1. Defer the HTTP abort and both cutoff timers.
+2. Rename the buffer to a small network allowance; 50 ms matches the margin #11311 already uses near the cutoff. Ask builder-specs to say whether "provide" means sent or received.
+3. Record how late the abort timer actually fires on bid requests. The Hoodi figure is the worst lag per 24 s window, not the lag at bid time.
+4. Track builders per URL. After K timeouts in a row, keep sending the request but stop waiting for it. A dead builder then costs nothing past the deadline, and the allowance size matters much less.
+
+**Not verified by me:** TLS, the real Lodestar HTTP client and large bodies (left to the experiments agent), macOS and Windows, and pk910's actual response times.

@@ -1,0 +1,39 @@
+Permission allow rule (.claude/settings.json): Bash(pnpm --filter * build) has a wildcard before the rest of the command, so it also matches any options inserted at that position and approves them without a prompt. Replace that * with the exact value you mean, or only use * after the subcommand.
+Permission allow rule (.claude/settings.json): Bash(pnpm --filter * check-types) has a wildcard before the rest of the command, so it also matches any options inserted at that position and approves them without a prompt. Replace that * with the exact value you mean, or only use * after the subcommand.
+Yes: event loop lag can be stopped from causing false bid timeouts, and the 150/250 ms lag buffer can go. A smaller 50 ms allowance stays, but it covers network transit and builder clock skew, not lag. I prototyped every piece against the built checkout but haven't changed or tested anything in the repo itself. The report is at `~/.openclaw/workspace/notes/lagfree/REPORT-design.md`.
+
+**What causes it.** Two plain `setTimeout`s decide whether a bid that is already on the socket gets used. After a main-thread stall, Node runs expired timers before it reads sockets, so both throw the bid away:
+- **HTTP abort:** `httpClient.ts:355`. Measured with the real builder client, the bid is lost in 30 of 30 runs.
+- **API bid wait in `produceBlockV4`:** `validator/index.ts:1061`. Same result, 30 of 30.
+- A stall inside a timer callback does **not** trigger it, so tests must start the stall from a socket or `setImmediate` callback.
+
+**The fix (about 40 lines):**
+1. **New helper in `@lodestar/utils`:** `setTimeoutAfterIo` / `sleepAfterIo`, i.e. `setTimeout(() => setImmediate(fn))`. `bidStreams.ts:232` and undici already use this pattern. It falls back to a plain timeout in browsers.
+2. **HTTP client:** use the helper for the abort timer, for all routes. It only moves real timeouts one loop turn later, and pre-Gloas `getHeader` gets the fix for free. Making it opt-in would leave the same problem everywhere else.
+3. **`produceBlockV4`:** use `sleepAfterIo` for the race at line 1061. Deferring only the HTTP abort isn't enough: the race still drops the bid.
+4. **`Accept-Encoding: identity` on bid requests.** Without it, a builder that gzips its response still loses the bid even with the deferral (0/30). With it, 30/30 kept.
+5. **Rename the constant** to `BUILDER_BID_RECEIVE_ALLOWANCE_MS = 50`. An unresponsive builder then holds bid selection about 200 ms less than on unstable today.
+
+**CLI bound and #11311:**
+- **CLI:** the max `--builder.bidDeadline` on 12 s slots rises from 1749 ms to 1949 ms, or 1899 ms if #11311 lands.
+- **#11311:** its 50 ms receive margin and this allowance become one constant. Its race timer needs the same deferral, otherwise it stays exposed to lag.
+
+**Left alone, with reasons in the report:**
+- **The p2p bid deadline:** lag only makes it fire later. One loop turn can't help bids still being validated.
+- **The block production race (`resolveOrRacePromises`):** it is the hard cutoff, and the bid block is CPU work that the stall really delayed.
+- **Bid streams:** already safe.
+- **Pre-Gloas `http.ts`:** keeps its constant.
+
+**Tests.** I ran prototypes of the key tests against the built client:
+- **HTTP client:** the server writes the response, then blocks past the deadline inside the request handler. The current client fails and the patched copy passes, 10 of 10 runs with the CPU loaded.
+- **Race helper:** a socket test where a plain `sleep` loses and `sleepAfterIo` wins, 10 of 10 runs.
+- **Fake timers:** with vitest 4's default fake timers, advancing exactly to the deadline doesn't run the deferred callback. Tests that assert an exact millisecond boundary, like #11311's, need one more ms.
+
+**Limits:**
+- **Large bodies:** responses above about 64 KiB over TLS can still be cut off. No realistic bid is that big.
+- **Late but accepted:** a response that arrives during the stall but after the deadline is also accepted. That's harmless, because the stall already cost the time.
+
+**Questions for Nico:**
+1. Is 50 ms acceptable, or should it be 0? The spec says "the proposer discards later responses", so 0 is the strict reading. A builder that treats the deadline as its send time then always arrives late, so it may be worth asking builder-specs to say "received by".
+2. Should this go into #11441 or #11311?
+3. Add the two suggested metrics? The current bid response-time histogram can't tell apart responses between 500 and 750 ms. A histogram of arrival time relative to the deadline, plus a count of bids that would have been dropped before, would give data for tuning the 50 ms.

@@ -4,3 +4,6 @@
 13.6.233.17-node.63
 14.6.202.34-node.40
 13.6.233.17 (Node 24.22.2)
+# process.versions dump in notes/lagfree/log-experiments.txt (V8 + zlib versions), not IPs (2026-12-25)
+13.6.233.17-node.58
+1.3.2.1-motley-285e94b

@@ -55,7 +55,7 @@ For the full changelog: <https://github.com/ChainSafe/lodestar/releases/vX.Y.Z>
 ### Discord-Specific Rules
 
 - No markdown tables — use bullet lists
-- Wrap links in `<>` to suppress embeds (except the main release link)
+- Only one link, the release link at the end. Leave docs/EIP/PR links out of the Discord version entirely, even wrapped in `<>` (Nico 2026-12-25, v2.1.0: avoid multiple embeds; the GitHub release body carries the links)
 - Use emoji bullets for visual scanning: 🧠 ⚡ 🔧 🌐 📡 🛡️ 🎯
 - Keep under 2000 chars (Discord message limit)
 - No headers — use **bold** or emoji for emphasis

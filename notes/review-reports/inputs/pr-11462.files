@@ -1,0 +1,4 @@
+packages/beacon-node/src/network/peers/peerManager.ts
+packages/beacon-node/src/network/peers/utils/assertPeerRelevance.ts
+packages/beacon-node/test/unit/network/peers/peerManager.test.ts
+packages/beacon-node/test/unit/network/peers/utils/assertPeerRelevance.test.ts
