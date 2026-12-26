@@ -33,7 +33,7 @@
 
 ## Ongoing Responsibilities
 - Review Nico's PRs; watch GitHub notifications, my open PRs and contributor PRs I've reviewed so no feedback sits.
-- **Spec study:** weekly `specs-study-reminder` (601e11a3), master vs unstable; `notes/specs/PROGRESS.md`. Automatically PR real gaps, including fork choice and gossip scoring (Nico 12-13). Check open PRs, recent merges and the last PR discussion first: deliberate divergence (#11114, 12-18) and unbuilt features aren't gaps.
+- **Spec study:** weekly `specs-study-reminder` (601e11a3), master vs unstable; `notes/specs/PROGRESS.md`. Automatically PR real gaps, including fork choice and gossip scoring (Nico 12-13). Check open PRs, recent merges and the last PR discussion first: deliberate divergence (#11114, 12-18), cosmetic parity (#11375, 12-23) and unbuilt features aren't gaps.
 - **PQ devnets (since 2026-12-13, topic 18077):** `pq-devnet-watch` (fe6b65e4, 30m) reads pq-devnets configs, lodestar pq* branches, image tags and the Eth R&D spool from `pq-cl live reader` (b3e09b4a, Discord-origin, 15m, script-only). When Lodestar lags, open PRs against the pq devnet branch (Nico 12-13), behind the in-flight and size gates in `scripts/pq/PQ_WATCH_PROMPT.md`. A round needing a feature Lodestar lacks goes to Nico as a question.
 - **ChainSafe dev fleet (since 2026-10-06):** read-only health sweeps on request; destructive maintenance only with explicit Nico authorization per run. Raw evidence stays private; only sanitized reports in `reports/devfleet/`.
 - **OSS-Fuzz (since 2026-12-17, topic 18392):** google/oss-fuzz#16772 runs 14 Zig harnesses. Automation 731903b5 (3h, public status JSON) posts only when a build needs fixing. Crash details stay private; Nico forwards the emails, verdicts go to 18392.
@@ -54,19 +54,18 @@ Full-text lessons through 2026-10-05, plus niche one-liners moved out later: `me
 - 2026-10-12: Before approving, reconcile every open bot/inline finding against the code (#10329 approved past a valid codex P2). A parallel session's finding counts even if it lives only in Discord; grep BACKLOG for the PR number first (#10798, 12-03).
 - 2026-11-16: A merge conflict is a behavior question. Re-check both sides' contracts on the merged result, not the markers, and scope the PR body to checks run on that head (#10623: pubkey trust modes vs upstream's Heze gate removal).
 - 2026-11-19: Keep a temp CI trigger until every gated workflow is green on the final head. 5/6 on an older config isn't green (#10666).
-- 2026-11-24: A suggestion block must be self-contained. My #10744 one needed an import and test edits; applied from the UI it broke the head.
-- 2026-11-26: In a chat turn, reply before any multi-minute wait. 25 min of in-turn CI polling hid two Nico messages and read as AFK.
+- 2026-11-26: In a chat turn, reply before any multi-minute wait. 25 min of in-turn CI polling hid two Nico messages and read as AFK. Topic sessions too: ~45 min of in-turn waits queued 8 nudges until Nico DMed (12-24). Background long runs and end the turn on the exit wake; heartbeats catch lost wakes.
 - 2026-12-02: A PR's CI and bot reviews are part of opening it. #10874–#10878 sat with two valid codex P1s until Nico asked. Fork-gated CI runs only after approval, so run the full beacon-node `--project unit` locally first (#11321 failed post-approval, 12-21).
 - 2026-12-09: An upstream spec bug gets a succinct issue first, not my redesign. #5973 went through four rewrites to +741/-25 before Nico closed it for a three-paragraph issue (#5977). Say a design's size back before building it.
+- 2026-12-23/24: Read why code is as it is before challenging it: `git log -L` on the lines (#11374 undid a same-morning deliberate order), the PR's own thread (#11292) and a safety margin's origin PR (#11441 vs #7420).
 
 **Tooling & runtime**
 - 2026-02-26: Tee Oracle (and any long advisor) output to a file. Stdout doesn't survive compaction.
 - 2026-02-27: A Codex "OOM kill" was the exec timeout. Use `timeout:3600`+ (gpt-advisor `runTimeoutSeconds: 3600`); raise timeouts, never lower effort (03-20).
 - 2026-03-05: Advertised capability ≠ live endpoint. Validate at the HTTP route. Routine crons use `delivery.mode=none`, because announce-mode starves compaction.
-- 2026-03-09: Model truth lives in both config and live session overrides. Check both.
-- 2026-03-15: Sub-agent reviewer inputs must live under `~/.openclaw/workspace/`.
 - 2026-03-21: Never run broad git commands or `git reset --hard` in the workspace. Sync via `~/dotfiles`.
 - 2026-12-20: `scripts/backlog/set_status.py` is disabled. Edit the target heading in place. Keep it open until the whole task is done, not just the first step.
+- 2026-12-25: A guard checks only what it was built for. `check_edit` (title + warnings) passed two cleanup runs that archived 17 open items; verify an archive holds only ✅ blocks.
 - 2026-04-11: Automation needs machine-readable guardrail fields, not prose warnings. (Topic wakes: `route-topic-nudge.sh`.)
 - 2026-05-16: `sessions.list` is the source of truth for whether a session ran. Gateway log silence proves nothing.
 - 2026-05-20/23: Handle a hard external blocker with one entry and one escalation, then stop. If it persists, add a cached preflight with an explicit skip exit (`check-github-access.sh`).
@@ -76,15 +75,12 @@ Full-text lessons through 2026-10-05, plus niche one-liners moved out later: `me
 - 2026-10-15: Synced paths (notes/, skills/, identity files) are public. `~/dotfiles/scripts/sync-content-gate.py` blocks only secrets/public IPs on added lines; keep other infra detail out.
 - 2026-10-19: `--help` isn't safe on a script without argparse, because the script just runs. Read it first. `check_cron_health.py` used up recovery notices twice before the 10-20 guard.
 - 2026-10-20: pnpm 11 in a cache-linked worktree auto-reconciles and prunes the shared `.pnpm` store. Give review setups an independent virtual store and call the test entrypoint directly.
-- 2026-10-26: Mark a superseded decision in the store automation reads (`bank/state.json`), not just in notes (a stale "LOCAL ONLY" fact blocked the dotfiles sync 3x).
 - 2026-10-30: A finished turn isn't a delivered reply (a stalled waiter failed the run pre-reply; results sat ~5.5h). Check the gateway log, then post once.
 - 2026-11-01: A continuity file past the read window truncates silently (STATE.md at 280 KB). Archive it byte-exact and keep the handoff ~10 KB.
 - 2026-12-03: A detached orchestrator checks each launch's exit code before polling. One missing kurtosis reverse proxy cost 40 min per A/B arm.
 - 2026-12-09: Auth usability is a live call through the real resolver, not a profile's `expiresAt`. I told Nico gateway OpenAI was fine while every run failed on `mode_mismatch`.
-- 2026-12-12: `configured: yes` means a key exists, not a tier. Probe the provider's model list before quoting a plan (free-tier Gemini had no Veo and 0 Lyria quota after Nico picked "Full Veo").
 - 2026-12-15/16: Put a repeat Nico ruling where the sessions actually run it (the CLA-bot skip is in the notifications filter now, not just a bank fact). Before deferring a check to a cron, confirm it will fire: a delta-gated job skips a finished build.
-- 2026-12-13: Keep stderr out of JSON parses. 12.10's Node security warning broke `check_cron_health.py`, and a run-history read returned [] silently.
-- 2026-11-13: In a shared container, signal exact owned PIDs only. A worker's pattern-matched stop killed a sibling baseline build. Say so in worker briefs.
+- 2026-11-13: In a shared container, signal exact owned PIDs only. A worker's pattern-matched stop killed a sibling baseline build. Say so in worker briefs. Same for resource edits: a network-keyed cpuset pinner hit the shared Kurtosis reverse proxy (12-23); key on the enclave-id label.
 
 **Verification & claims**
 - 2026-03-12: Don't call a leak fixed from one good window. Require sustained corroboration plus heap evidence. Keep critical samplers in one session. Allocation-sampling hot spots are leads, not retained-heap proof (gateway OOM, 10-17).
@@ -95,12 +91,11 @@ Full-text lessons through 2026-10-05, plus niche one-liners moved out later: `me
 - 2026-06-01: Reconcile notes with live logs, processes and code. Neither “merged” nor “waiting” proves current behavior (#10815 fixed a gap I still called parked).
 - 2026-07-23: Verify alerts and silences against raw data. Check for lookup errors, missing jobs, new PRs and native services outside Docker selectors.
 - 2026-12-17/19: Alert on hard benchmark failures even alongside noise (Nico). Suppress only proven threshold-only failures. A keyword miss isn't an assessment; keep unassessed releases pending for retry.
-- 2026-12-21/22: A "no change" is only as wide as its query. Spot checks include reviewed PRs (`gh search prs --reviewed-by lodekeeper`), closures, merges sorted by merge time (`gh search prs --merged --sort updated`) and every CI attempt, not just the latest.
-- 2026-12-13: Probe each API before a public issue names its failure. My openclaw#221670 body lumped `chat.history` in with the "not found" errors; it returns an empty history (corrected in-thread 19 min later).
+- 2026-12-21/22: A "no change" is only as wide as its query. Spot checks include reviewed PRs (`gh search prs --reviewed-by lodekeeper`), closures, merges sorted by merge time (`gh search prs --merged --sort updated`) and every CI attempt, not just the latest. Upstream in-flight checks include `author:lodekeeper` and our own workflows' skip references (teku#12031, missed 12-23).
 - 2026-11-25: "Is fix X in release Y" is `compare <mergeSha>...<tag>`, not changelog wording. Two fixes I called absent from beta.1 were tag ancestors. A cherry-picked fix isn't an ancestor, so compare the file content (openclaw#221670 shipped in 12.13, 12-16).
+- 2026-12-23/24: Explain a constant from its call path, not the comment beside it, and give a correction the evidence the original lacked: both 12-23 corrections were wrong (#11327 skipped persisted epochs; openclaw#226198 used `compare` plus a title search, against the 11-25 rule).
 - 2026-12-14/19: Separate outliers from steady state (Hoodi epoch “2x” was +14 ms). Use merge dates, not branch dates. Check cache saves, hits and eviction before proposing a key fix. Measure the event itself: by-root-first share comes from import source, not fetch success (12-22).
 - 2026-12-14: A review covers only what it was shown. Paste the diff into the prompt (a bwrap failure had codex review upstream text), run codex reviews with `-s read-only` (bypass mode wrote into BACKLOG, 12-15), and check each proposed alternative's consequence separately.
-- 2026-10-10: A clean spec-source cache doesn't prove the generated fixtures. Record dirty/untracked test inputs and count the fixture cases that actually ran, not skipped-suite placeholders.
 - 2026-10-12/13: Check what a benchmark measured (normalization, sample duration, baseline provenance) before trusting its number. Reproduce a flake before fixing it; keep the negative control. Swap A/B arms before trusting a network timing (orb D=4 gossip, 12-20).
 - 2026-10-18: A getter's name doesn't prove it governs the path (an unlock date from a lock getter; exits use a separate staker). Trace the real path. A proxy product isn't a bound: scrypt allocates 128·r·(n+p+2) bytes, not Lighthouse's 128·n·p·r (bls-keystore#66, 12-20).
 - 2026-10-20: A local repro isn't a production root cause, and JS CPU profiles miss native (libuv/LevelDB) work. `compactRange` skips the bottom level, so a fast no-op compaction isn't disproof (Hoodi; fixed live 10-23).
@@ -108,17 +103,14 @@ Full-text lessons through 2026-10-05, plus niche one-liners moved out later: `me
 - 2026-10-23: Before raising a security alert, check whether Lodestar already shipped the fix. A runtime patched on disk doesn't patch processes started before it; compare start time with update time.
 - 2026-10-27: A green suite covers only what it ran. Map each changed input path to a named valid nonempty case (#5770: 42/42 reftests, no tx vector). Rule lives in CODING_CONTEXT.md.
 - 2026-12-05/07: Name the existing case before adding a test (#10999 closed: a pinned spec test already covered it). A coverage claim needs a case through the real path: #10937's five "targeted" tests were two direct helper calls and three unrelated import errors. Rule in CODING_CONTEXT.md.
-- 2026-10-30: A failing vector can be the runner, not production. #10490's two `*_withdrawals` cases hit an unimplemented `payload` meta key; 28/28 after the harness fix. Or the vector: #10825's proposer-boost case fails pyspec too (11-27).
 - 2026-11-27: Check every path that verifies the same object. Gossip was PQ-aware, by-root sync still used BLS, so rebooted pq-devnet-1 nodes banned good peers (#10828).
 - 2026-12-18: Reproduce races on the real scheduler. An empty cache proved a precondition, not which request saw it (#11236). Test single vs concurrent callers; fix shared state at its producer.
 - 2026-12-20/22: Unit-green isn't live-green. Run the scenario end to end before saying a change "fixes" it (#11327 hid two more restart blockers; the prover's live run caught proof shapes fixtures missed).
-- 2026-12-22: Before reasoning about a fork's duties or committees, check its message format's scale limits (Izar: per-voter XMSS, no aggregation, 1,024-signature block cap; #11347).
-- 2026-11-06: Before a private security verdict, trace timer-driven paths (pollers), not just event handlers. A missed poller flipped my verdict once Nico asked about it.
 - 2026-11-10/21: Check the live runtime before reading it. Hosts with their own `NODE_OPTIONS` miss an image fix (Node 26 soak); Bun reports a Node-compat `process.version` (feat1). The newest upgrade is a suspect, not a cause: getBlobsV2's jump was #10329 moving the call.
 - 2026-11-13: "Pre-existing" needs a baseline run, not equal inputs. Same pre-state args hid that deferred BLS resolution saw concurrent cache appends; real signed batches failed only with my fix (#10623).
 - 2026-12-04: A CL-side EL timer (newPayload, getBlobsV2) includes our main-thread wait. Get the EL's own exec timings before blaming it. protoplanetary: 9 of 32 late slots were Lodestar freezes (#10987).
 - 2026-12-08: A spec fix isn't ready until missed epochs, registry changes and real block import have run. Two Nico challenges flipped my #5973 verdict in one evening.
-- 2026-12-09/10: A run's `success` isn't every job or artifact. The arm64 deploy failed and the manifest kept a stale pre-fix arm64 image (check each entry's created date). A `status=success` runs-list filter missed a green nightly the unfiltered query returned.
+- 2026-12-09/10: A run's `success` isn't every job or artifact. The arm64 deploy failed and the manifest kept a stale pre-fix arm64 image (check each entry's created date). A `status=success` runs-list filter missed a green nightly the unfiltered query returned. Manifests over a failed arch recurred twice on 12-23; a nightly can also run a pre-fix image (nethermind, 12-25).
 - 2026-12-02/04: Security verdicts keep three claims apart: library defect, harness result, proven Lodestar impact. A passing harness isn't live-network proof; one verdict rose to Medium only after a live A/B.
 - 2026-12-02/03: A failed topic run can strand a Nico question. Read its last user message, not just the run status (two "tldr" asks sat unanswered behind provider failures).
 
@@ -128,7 +120,6 @@ Full-text lessons through 2026-10-05, plus niche one-liners moved out later: `me
 - 2026-06-20: Verify the acting account before any external write.
 - 2026-07-09: Read the source before steering a sub-session, and its PR threads before undoing its commit (#10810's was Nico's ask, 11-26).
 - 2026-07-16: Precedent is a hypothesis. Check whether the new case is actually mine to answer.
-- 2026-10-01: Keep "incompatible" separate from "soon obsolete" (EIP-8333); withdraw in the right venue as the verified account.
 - 2026-11-19: Ask who can reach a path before calling a bug real. The REST API is trusted, so REST-only leaks are won't-fix, not hardening (#10605/#10606). Same for a cap #10607 made unreachable; check sibling pools too (#10867, 12-01).
 - 2026-11-30: Any 🤖-prefixed nflaig comment is his AI triage. Judge it on merits: neither defer to it (#10745) nor obey it (#10937, 12-07: implemented over twoeths's timing ask until Nico flagged it).
 - 2026-12-15: My analysis goes out as mine. Never frame my own take as a follow-up on Nico's question, and step back when a cross-team participant wants Nico himself (potuz, #pq-cl).
