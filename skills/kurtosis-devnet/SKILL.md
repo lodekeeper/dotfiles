@@ -223,3 +223,11 @@ Monitor: `curl -s http://<port>/eth/v1/beacon/states/head/finality_checkpoints |
 ## Self-Maintenance
 
 If any commands, file paths, URLs, or configurations in this skill are outdated or no longer work, update this SKILL.md with the correct information after completing your current task. Skills should stay accurate and self-healing — fix what you find broken.
+
+## Cleanup rule (Nico, 2026-12-27)
+
+Clean up Kurtosis enclaves and temporary images as soon as they are no longer needed: remove each enclave right after its run once logs/metrics are archived, and remove task-built images (`local/*`, `*-ab:*`, `pr*-A/B`) once the PR or investigation they serve is done. Don't keep them "just in case"; keep the build recipe instead.
+
+Backstop for anything left behind, including enclaves Nico started: a STOPPED enclave created more than ~8 hours ago is safe to remove. Never remove a RUNNING enclave, or a young one you don't own, without asking.
+
+Docker-wide pruning (`docker builder prune`, `docker image prune -a`) only with Nico's explicit OK for that run; `docker system/volume/network prune` never (mainnet/validator services share the host).
