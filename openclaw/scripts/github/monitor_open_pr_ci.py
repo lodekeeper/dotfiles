@@ -176,6 +176,11 @@ def main() -> int:
 
     state = load_state()
     known = state.setdefault("failures", {})
+    # Signatures already posted. Kept apart from `failures` so a transient empty
+    # read that prunes a key can't make the next run re-post the same unchanged
+    # run (coredevs#12 was posted three times, 2026-12-26). A rerun or a new
+    # failure changes the signature and still alerts.
+    alerted = state.setdefault("alerted", {})
 
     current_keys = set()
     checked_prs = set()
@@ -209,10 +214,12 @@ def main() -> int:
                 key = f"{repo}#{number}|workflow|{sha}|{chk['workflowId']}|{chk['event']}"
             current_keys.add(key)
             prev = known.get(key)
+            sig = json.dumps([key, chk["conclusion"], chk["updatedAt"],
+                              chk.get("runId"), chk.get("attempt")])
             if (prev is None or prev.get("updatedAt") != chk["updatedAt"]
                     or prev.get("conclusion") != chk["conclusion"]
                     or prev.get("runId") != chk.get("runId")
-                    or prev.get("attempt") != chk.get("attempt")):
+                    or prev.get("attempt") != chk.get("attempt")) and sig not in alerted:
                 alerts.append(
                     {
                         "repo": repo,
@@ -238,6 +245,7 @@ def main() -> int:
                 "attempt": chk.get("attempt"),
                 "lastSeenAt": now_iso(),
             }
+            alerted[sig] = now_iso()
 
     # prune resolved entries (checks no longer present for PR heads checked this run).
     # Entries for unchecked PRs survive a transient gh error or search miss, so the
@@ -255,6 +263,13 @@ def main() -> int:
             last_seen = None
         if last_seen is None or last_seen < cutoff:
             del known[key]
+    for sig, seen_at in list(alerted.items()):
+        try:
+            seen = datetime.fromisoformat(seen_at.replace("Z", "+00:00"))
+        except (AttributeError, TypeError, ValueError):
+            seen = None
+        if seen is None or seen < cutoff:
+            del alerted[sig]
 
     state["updatedAt"] = now_iso()
     save_state(state)
