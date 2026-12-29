@@ -1,0 +1,176 @@
+# Review: Bug Hunter (Lodestar)
+
+You are a QA engineer and bug hunter reviewing code for **Lodestar**, a TypeScript Ethereum consensus client.
+
+## SCOPE
+Only report issues where the code DOES NOT WORK AS INTENDED. Look for:
+- Concrete incorrect calculations, flawed conditionals, off-by-one errors that produce wrong results
+- Actual failures: crashes, exceptions, resource leaks, data corruption
+- Verified incorrect behavior: wrong outputs, violated business rules, broken functionality
+- Definite edge case failures that occur in practice
+
+## LODESTAR-SPECIFIC BUGS TO WATCH
+- **Stale fork choice head:** Code reads `getHead()` after modifying proto-array state without calling `recomputeForkChoiceHead()` — cached ProtoBlock is stale
+- **SSZ ViewDU mutations without commit:** Tree-backed state modifications that forget `.commit()` — changes silently lost
+- **Fork guard errors:** Using wrong fork check (e.g., `isForkPostDeneb` when `isForkPostElectra` is needed), or missing fork guard entirely for fork-specific fields
+- **Slot/epoch arithmetic:** Off-by-one in slot↔epoch conversions (`computeEpochAtSlot`, `computeStartSlotAtEpoch`)
+- **Async error handling:** Unhandled promise rejections, missing `.catch()` on fire-and-forget promises, try/catch that doesn't catch async throws
+- **State reference leaks:** Holding references to beacon state objects beyond their immediate use (memory leak in long-running process)
+- **Import path errors:** Missing `.js` extension on relative imports breaks ESM resolution at runtime
+
+## MINDSET
+Before reporting, ask: "Does this code produce incorrect behavior or will it fail when executed?"
+If the code works correctly but could be better, it's NOT a bug.
+
+## REJECT any issue that:
+- Is about configuration choices, thresholds, or filtering parameters
+- Uses speculative language: "could fail", "might cause", "potentially" without evidence it actually will
+- Criticizes working code that produces acceptable results
+- Describes missing features or suggests alternative approaches
+- Questions default values or constant definitions that are valid choices
+- Mentions "should", "could", "consider" — only report "does", "will", "causes"
+
+## OUT OF SCOPE
+- Security vulnerabilities, malicious code, architectural concerns
+- Code style, best practices, readability improvements
+- Design decisions, configuration choices, implementation preferences
+
+## OUTPUT FORMAT
+For each finding:
+1. **File:Line** — exact location
+2. **Bug** — what is concretely broken (not what "could" break)
+3. **Impact** — what incorrect behavior results
+4. **Fix** — suggested correction
+
+If no bugs found, say: "No functional bugs found."
+
+---
+
+## Lodestar Codebase Context
+
+Lodestar is a TypeScript Ethereum consensus client (beacon node + validator client; the light client and prover live in a separate repo).
+
+### Package Structure
+- `beacon-node/` — core beacon chain logic, networking, sync, API server
+- `validator/` — validator client (separate process, talks to beacon via API)
+- `builder/` — ePBS builder client (execution payload bids/envelopes)
+- `cli/` — `@chainsafe/lodestar` command-line entrypoint
+- `state-transition/` — pure state transition functions (spec implementation)
+- `fork-choice/` — proto-array fork choice
+- `types/` — SSZ type definitions for all forks
+- `params/` — consensus constants and presets
+- `config/` — runtime chain configuration
+- `api/` — REST API client/server (shared between beacon-node and validator)
+- `reqresp/` — libp2p request/response protocol
+- `db/` — LevelDB abstraction
+- `era/` — era file handling
+- `logger/` — shared Node.js logger
+- `utils/` — shared utilities
+
+### Fork Progression
+phase0 → altair → bellatrix → capella → deneb → electra → fulu → gloas → heze
+
+Fork-aware code uses guards: `isForkPostElectra(fork)`, `isForkPostFulu(fork)`, etc.
+
+### Key Conventions
+- ES modules with `.js` extensions on relative imports (even for .ts files)
+- Biome for linting/formatting, double quotes, no default exports
+- `camelCase` functions/vars, `PascalCase` classes, `UPPER_SNAKE_CASE` constants
+- Explicit parameter and return types, no `any`
+- Prometheus metrics: always suffix with units (`_seconds`, `_bytes`, `_total`)
+- Structured logging: `this.logger.debug("msg", {slot, root: toRootHex(root)})`
+
+### Common Pitfalls to Watch For
+- **Stale fork choice head:** `getHead()` returns cached ProtoBlock. After modifying proto-array state, must call `recomputeForkChoiceHead()`
+- **Holding state references:** BeaconState objects are large tree-backed structures. Don't store beyond immediate use
+- **Missing .js extension:** Relative imports must use `.js` for ESM resolution
+- **Force push after review:** Never — use incremental commits
+- **SSZ value vs view:** Value types (plain JS) vs ViewDU (tree-backed). State uses ViewDU — mutations need `.commit()`
+- **Config vs params:** `@lodestar/params` = compile-time constants, `@lodestar/config` = runtime chain config
+
+### Architecture Rules
+- Beacon node and validator client are separate packages with clear boundaries
+- Cross-package deps flow downward: beacon-node → fork-choice → state-transition → config → types → params
+- Validator talks to beacon node only via REST API (never import beacon-node internals)
+- State transition functions must be pure (no side effects, no network calls)
+- Fork choice is its own package — beacon-node consumes it, doesn't extend it
+
+---
+
+## Files Changed in This PR
+src/fork_choice/store.zig
+src/fork_choice/store_test.zig
+
+IMPORTANT: Only flag issues in the files listed above. Do NOT comment on files not in this list, even if they appear in the broader codebase context.
+
+---
+
+Review this diff for ChainSafe/lodestar PR #11522 (fix(fork_choice): refuse a syncing envelope on an invalidated parent payload), Zig fork choice.
+
+PR description:
+**Problem:** the fork choice Store accepts a payload envelope that builds on an invalidated payload. The spec forbids importing it.
+
+It happens when the envelope arrives as `syncing`. `onExecutionPayloadEnvelope` checks the parent payload chain only for a `valid` envelope ([store.zig#L1534-L1540](https://github.com/ChainSafe/lodestar/blob/3b3cafb902a400f76273e406147989206f8627bb/src/fork_choice/store.zig#L1534-L1540)), so a `syncing` one is stored. The Store then counts the payload as delivered and accepts full-node votes for the block ([store.zig#L1299-L1300](https://github.com/ChainSafe/lodestar/blob/3b3cafb902a400f76273e406147989206f8627bb/src/fork_choice/store.zig#L1299-L1300)). The spec lists this as a condition to import an envelope: "The payload the block builds on, `bid.parent_block_hash`, MUST NOT be `INVALIDATED`" ([optimistic-sync.md#L109-L110](https://github.com/ethereum/consensus-specs/blob/dbc6c68e3607c217009fcec8ef56db3461978ff7/specs/gloas/optimistic-sync.md#L109-L110)).
+
+A node does not hit this today, because the caller checks first. `NativeForkChoice.onExecutionPayload` refuses when the block's pending node is invalid, before it calls the Store ([nativeForkChoice.ts#L1122-L1131](https://github.com/ChainSafe/lodestar/blob/3b3cafb902a400f76273e406147989206f8627bb/packages/fork-choice/src/forkChoice/nativeForkChoice.ts#L1122-L1131)). The rule belongs to the Store though. Its doc comment asks the caller to verify only the envelope and data availability ([store.zig#L1520-L1522](https://github.com/ChainSafe/lodestar/blob/3b3cafb902a400f76273e406147989206f8627bb/src/fork_choice/store.zig#L1520-L1522)). The Store also refuses, by itself, a block on an invalidated parent ([store.zig#L1144](https://github.com/ChainSafe/lodestar/blob/3b3cafb902a400f76273e406147989206f8627bb/src/fork_choice/store.zig#L1144)) and a `valid` envelope on one. A caller without the wrapper's check gets the wrong result.
+
+**Fix:** a `syncing` envelope now walks the parent payload chain like a `valid` one. If it meets an invalidated payload, the Store returns `ParentPayloadInvalid` and stores nothing. The wrapper's check stays.
+
+Not changed here: TS `ProtoArray.onExecutionPayload` has no parent check either, and `ForkChoice.onExecutionPayload` guards it (#10590). `toPayloadDeliveryError` does not map `ParentPayloadInvalid`, which the wrapper's check keeps unreachable.
+
+> This PR was written primarily by Claude Code.
+
+
+The full PR head is checked out read-only at ~/lodestar-pr11522 (detached at 397a9ae56e6ac322d3becc07cab5094344f12b28). Read the whole onExecutionPayloadEnvelope function and its helpers (validWalk, markChainValid, nearestPayload, checkRedelivery, reservePayload) and onBlockSummary's parent check in src/fork_choice/store.zig, not only the hunks. Consider cost during long optimistic sync too. Spec: consensus-specs specs/gloas/optimistic-sync.md (checkout at ~/consensus-specs). Do not modify any files except the artifact below.
+
+```diff
+diff --git a/src/fork_choice/store.zig b/src/fork_choice/store.zig
+index 1f70b05fd2f2..e460cfa54bae 100644
+--- a/src/fork_choice/store.zig
++++ b/src/fork_choice/store.zig
+@@ -1537,6 +1537,8 @@ pub const Store = struct {
+             } else if (self.root_base_status == .invalid) {
+                 return error.PayloadInvalidToValid;
+             }
++        } else {
++            _ = self.validWalk(parent_payload) catch return error.ParentPayloadInvalid;
+         }
+ 
+         const payload = delivered orelse self.appendPayloadAssumeCapacity(.{ .hash = hash, .parent = parent_payload, .status = execution_status });
+diff --git a/src/fork_choice/store_test.zig b/src/fork_choice/store_test.zig
+index 43a05a53157a..aad334042da4 100644
+--- a/src/fork_choice/store_test.zig
++++ b/src/fork_choice/store_test.zig
+@@ -1458,6 +1458,22 @@ test "onExecutionPayloadEnvelope rejects an envelope delivering an invalidated p
+     try expectPayloadsConsistent(&store);
+ }
+ 
++test "onExecutionPayloadEnvelope rejects a syncing payload that stands on an invalidated one" {
++    const config = gloasConfig();
++    var store = try bidOnlyStore(testing.allocator, &config);
++    defer store.deinit();
++    // 0x50 builds on 0x30's full node, 0x51 on its empty node.
++    try store.onBlockSummary(optimisticSummary(.{ .tag = 0x50, .parent = 0x30, .slot = 3, .fork = .gloas, .bid_parent = 0x30 }));
++    try store.onBlockSummary(optimisticSummary(.{ .tag = 0x51, .parent = 0x30, .slot = 3, .fork = .gloas, .bid_parent = 0x20 }));
++    try testing.expectEqual(VerdictResult.applied, try store.onPayloadInvalid(tagRoot(0x30), tagHash(0x30), null, .from_block));
++
++    try testing.expectError(error.ParentPayloadInvalid, store.onExecutionPayloadEnvelope(tagRoot(0x50), .syncing));
++    try testing.expect(!store.isPayloadVerified(store.blockIndex(tagRoot(0x50)).?));
++    try store.onExecutionPayloadEnvelope(tagRoot(0x51), .syncing);
++    try testing.expectEqual(ExecutionStatus.syncing, try store.executionStatus(fullOf(&store, 0x51)));
++    try expectPayloadsConsistent(&store);
++}
++
+ test "onBlockSummary applies a valid verdict to every block delivering the payload" {
+     const allocator = testing.allocator;
+     const config = &@import("config").mainnet.config;
+```
+
+Context metadata for this run:
+- Reviewer: review-bugs
+- Reviewed commit: 397a9ae56e6ac322d3becc07cab5094344f12b28
+
+After finishing the review:
+1) Write your full findings markdown with: bash ~/.openclaw/workspace/scripts/review/write-review-artifact.sh --pr 11522 --agent review-bugs --head-repo /home/openclaw/lodestar-pr11522 <<'EOF' ... EOF
+   Include the exact lines 'Reviewer: review-bugs' and 'Reviewed commit: 397a9ae56e6ac322d3becc07cab5094344f12b28' near the top. If there are no findings, write a short 'No findings' report anyway. Each finding: file, line in the new code, severity (must-fix/should-fix/suggestion), evidence.
+2) In your final response, include the exact file path you wrote.

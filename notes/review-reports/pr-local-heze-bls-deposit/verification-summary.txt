@@ -1,0 +1,72 @@
+== verify start, nightly=nightly-52415068955
+09:41:28 A_ts_minimal_transition rc=0 9s
+09:41:36 A_ts_minimal_epoch rc=1 8s
+09:41:44 A_nat_minimal_transition rc=0 8s
+09:41:53 A_nat_minimal_epoch rc=1 9s
+09:44:48 A_zig_minimal_newcases rc=0 175s
+09:46:07 A_zig_minimal_newepoch rc=1 79s
+09:46:15 A_ts_mainnet_transition rc=0 8s
+09:46:28 A_ts_mainnet_epoch rc=1 13s
+09:46:35 A_nat_mainnet_transition rc=0 7s
+09:46:50 A_nat_mainnet_epoch rc=1 15s
+09:49:42 A_zig_mainnet_newcases rc=0 172s
+09:51:17 A_zig_mainnet_newepoch rc=1 95s
+B: stashed fix
+09:51:20 B_ts_build rc=0 3s
+09:55:06 B_native_minimal rc=0 226s
+09:55:15 B_ts_minimal_new rc=1 9s
+09:55:22 B_ts_minimal_epoch rc=1 7s
+09:55:30 B_nat_minimal_new rc=1 8s
+09:55:38 B_nat_minimal_epoch rc=1 8s
+09:57:09 B_zig_minimal_epoch rc=1 91s
+B: restored fix ( 4 files changed, 36 insertions(+), 4 deletions(-))
+09:57:12 B_ts_rebuild rc=0 3s
+10:01:13 B_native_minimal_rebuild rc=0 241s
+10:01:13 C_restore_pinned rc=0 0s
+C: nightly marker present=no
+10:01:31 C_ts_minimal_transition rc=0 18s
+10:01:48 C_ts_minimal_epoch rc=0 17s
+10:01:57 C_ts_minimal_fork rc=0 9s
+10:02:11 C_nat_minimal_transition rc=0 14s
+10:02:27 C_nat_minimal_epoch rc=0 16s
+10:06:05 C_zig_minimal_transition rc=0 218s
+10:08:20 C_zig_minimal_epoch rc=0 135s
+10:12:22 C_ts_mainnet_transition rc=0 242s
+10:18:27 C_ts_mainnet_epoch rc=0 365s
+10:19:25 C_ts_mainnet_fork rc=0 58s
+10:21:26 C_nat_mainnet_transition rc=0 121s
+10:24:16 C_nat_mainnet_epoch rc=0 170s
+10:28:17 C_zig_mainnet_transition rc=0 241s
+10:30:41 C_zig_mainnet_epoch rc=0 144s
+10:30:48 C_zig_unit rc=0 7s
+== verify done
+== verify2 start  6 files changed, 69 insertions(+), 10 deletions(-)
+10:34:54 D_ts_build rc=0 1s
+10:34:55 D_restore_nightly rc=0 1s
+D: nightly=nightly-52415068955
+10:35:03 D_ts_minimal_epoch_full rc=0 8s
+10:35:07 D_ts_minimal_transition_new rc=0 4s
+10:35:15 D_nat_minimal_epoch_full rc=0 8s
+10:35:18 D_nat_minimal_transition_new rc=0 3s
+10:35:25 D_zig_minimal_epoch rc=1 7s
+10:37:19 D_zig_minimal_transition rc=0 114s
+== verify3 start  6 files changed, 69 insertions(+), 10 deletions(-)
+10:39:38 D_restore_nightly rc=0 1s
+D: nightly=nightly-52415068955
+10:41:17 D_zig_minimal_epoch rc=0 99s
+10:46:08 D_ts_mainnet_epoch_full rc=0 291s
+10:46:17 D_ts_mainnet_transition_new rc=0 9s
+10:51:16 D_nat_mainnet_epoch_full rc=0 299s
+10:51:23 D_nat_mainnet_transition_new rc=0 7s
+10:54:26 D_zig_mainnet_epoch rc=0 183s
+10:59:37 D_zig_mainnet_transition rc=0 311s
+10:59:37 E_restore_pinned rc=0 0s
+E: nightly marker present=no
+10:59:53 E_ts_minimal_epoch_full rc=0 16s
+11:00:07 E_nat_minimal_epoch_full rc=0 14s
+11:07:40 E_zig_minimal_all rc=0 453s
+11:13:19 E_ts_mainnet_epoch_full rc=0 339s
+11:17:32 E_nat_mainnet_epoch_full rc=0 253s
+11:31:23 E_zig_mainnet_all rc=0 831s
+11:39:13 E_zig_spec_test_case_unit rc=0 470s
+== verify3 done

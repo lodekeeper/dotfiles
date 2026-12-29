@@ -1,0 +1,38 @@
+== nightly-52415068955 minimal
+electra cfg=0 state=0 match x654
+electra cfg=0 state=1 MISMATCH x6
+fulu cfg=0 state=0 match x615
+fulu cfg=0 state=1 MISMATCH x6
+gloas cfg=0 state=0 match x736
+gloas cfg=0 state=1 MISMATCH x7
+heze cfg=0 state=0 match x845
+heze cfg=0 state=1 MISMATCH x7
+heze cfg=1 state=0 MISMATCH x1
+== nightly-52415068955 mainnet
+electra cfg=0 state=0 match x642
+electra cfg=0 state=1 MISMATCH x6
+fulu cfg=0 state=0 match x603
+fulu cfg=0 state=1 MISMATCH x6
+gloas cfg=0 state=0 match x714
+gloas cfg=0 state=1 MISMATCH x7
+heze cfg=0 state=0 match x821
+heze cfg=0 state=1 MISMATCH x7
+heze cfg=1 state=0 MISMATCH x1
+== v1.7.3 minimal
+electra cfg=0 state=0 match x654
+electra cfg=0 state=1 MISMATCH x6
+fulu cfg=0 state=0 match x615
+fulu cfg=0 state=1 MISMATCH x6
+gloas cfg=0 state=0 match x736
+gloas cfg=0 state=1 MISMATCH x7
+heze cfg=0 state=0 match x845
+heze cfg=0 state=1 MISMATCH x7
+== v1.7.3 mainnet
+electra cfg=0 state=0 match x642
+electra cfg=0 state=1 MISMATCH x6
+fulu cfg=0 state=0 match x603
+fulu cfg=0 state=1 MISMATCH x6
+gloas cfg=0 state=0 match x714
+gloas cfg=0 state=1 MISMATCH x7
+heze cfg=0 state=0 match x821
+heze cfg=0 state=1 MISMATCH x7

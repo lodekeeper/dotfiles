@@ -65,6 +65,8 @@ Thread messages have `"parent": "<parent channel name>"` (top-level messages hav
 
 **Layout change (~2026-10-03):** new threads are written as **top-level dirs** with a sanitized title (`Slashing_builder_payment_edge_case/2026-10-08.json`), not under `<channel>/_threads/`. Only the `parent` field links them to their channel. `check-updates.sh` (fixed 2026-10-09) attributes them by `parent` and reports `"thread": "<dir>"` in diff mode or `"<channel>/<dir>"` keys in date mode. When reading raw files by hand, also glob `*/<date>.json` and keep the files whose `parent` is a tracked channel. Before 10-09 the hourly checks missed all thread traffic from 10-03 on.
 
+**Both layouts are live (seen 2026-12-28):** that day's threads (`allcoredevs/_threads/ACDT 109/`, `pq-cl/_threads/pq-orbit/`, ...) were written under `<channel>/_threads/` again. Date mode only covered the top-level layout until 2026-12-29, so it silently left out `_threads/` files; it now reports them as `"<channel>/_threads/<title>"` keys. When reading by hand, glob both `*/<date>.json` and `*/_threads/*/<date>.json`.
+
 ## Message Format
 
 ```json

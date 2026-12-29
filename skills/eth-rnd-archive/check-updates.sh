@@ -45,6 +45,16 @@ if [ -n "$SPECIFIC_DATE" ]; then
             echo -n "    \"$channel\": {\"file\": \"$FILE\", \"messages\": $MSG_COUNT}"
         fi
     done <<< "$CHANNELS"
+    # <channel>/_threads/<title>/ layout (archive writes here again as of 2026-12-28; keyed "<channel>/_threads/<title>").
+    # Titles are raw Discord thread names, so build the JSON line in python (quotes/apostrophes safe).
+    while IFS= read -r channel; do
+        for FILE in "$REPO_PATH/$channel/_threads"/*/"$SPECIFIC_DATE.json"; do
+            [ -f "$FILE" ] || continue
+            TITLE=$(basename "$(dirname "$FILE")")
+            if [ "$FIRST" = true ]; then FIRST=false; else echo ","; fi
+            python3 -c "import json, sys; f = sys.argv[1]; print('    %s: %s' % (json.dumps(sys.argv[2], ensure_ascii=False), json.dumps({'file': f, 'messages': len(json.load(open(f)))}, ensure_ascii=False)), end='')" "$FILE" "$channel/_threads/$TITLE"
+        done
+    done <<< "$CHANNELS"
     # Top-level thread dirs whose parent is a tracked channel (keyed "<channel>/<thread dir>")
     for FILE in "$REPO_PATH"/*/"$SPECIFIC_DATE.json"; do
         [ -f "$FILE" ] || continue
