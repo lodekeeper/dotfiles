@@ -141,6 +141,22 @@ def branch_commit_date(sha):
         return None
 
 
+def branch_push_date(branch, sha):
+    """When `sha` became the head of `branch` (repo activity API), else the commit date.
+    Commit dates can be hours older than the push (2026-12-19, 2026-12-29 false-early image alerts)."""
+    try:
+        out = gh_api(
+            f"repos/ChainSafe/lodestar/activity?ref=refs/heads/{branch}&per_page=5",
+            jq=f'[.[] | select(.after | startswith("{sha[:12]}"))][0].timestamp // empty',
+            timeout=10,
+        )
+        if out.strip():
+            return datetime.strptime(out.strip(), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except Exception:  # noqa: BLE001
+        pass
+    return branch_commit_date(sha)
+
+
 def triggered_builds():
     """(branch, sha[:12]) of the image builds this watcher triggered, from actions.jsonl."""
     out = set()
@@ -192,7 +208,7 @@ def stale_images(heads, prev_heads, prev_img_ok, errors):
                 issues.append(f"image published for watcher-triggered build ChainSafe/lodestar@{b} {sha7}: {', '.join(want)}")
             continue
         # Only care about branches pushed recently (active devnet work), and after a grace period.
-        d = branch_commit_date(heads[b])
+        d = branch_push_date(b, heads[b])
         if d is None:
             continue
         age_min = (now_utc() - d).total_seconds() / 60
