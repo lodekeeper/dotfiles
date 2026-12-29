@@ -14,7 +14,7 @@ Signals:
   strong (fire now):
     - ethpandaops/pq-devnets md/pq-devnet-*.md spec docs added/changed
     - ethpandaops/pq-devnets network-configs/ devnet dirs added/removed
-    - ethereum/consensus-specs `pq` branch head moved
+    - ethereum/consensus-specs latest release tag changed (devnets pin releases; the `pq` branch was deleted 2026-12-28)
     - ChainSafe/lodestar pq*/orb*/hegota*/izar* branch created/deleted (head moves are NC's/Nico's work; context only)
     - ethpandaops/lodestar:<branch>-<sha7> image missing for a recently pushed pq branch head
     - live Eth R&D #pq-cl/#pq-networking messages from the Discord spool (written by the
@@ -111,10 +111,11 @@ def snapshot_github(errors):
     except Exception as e:  # noqa: BLE001
         errors.append(str(e))
     try:
-        out = gh_api("repos/ethereum/consensus-specs/branches/pq", jq=".commit.sha + \" \" + .commit.commit.committer.date")
-        sha, date = out.split()
-        snap["specsPq"] = sha[:12]
-        snap["specsPqDate"] = date
+        # The `pq` branch is gone (PQ forks live on master since v1.7.x); devnets pin releases instead.
+        out = gh_api("repos/ethereum/consensus-specs/releases/latest", jq=".tag_name + \" \" + .published_at")
+        tag, date = out.split()
+        snap["specsRelease"] = tag
+        snap["specsReleaseDate"] = date
     except Exception as e:  # noqa: BLE001
         errors.append(str(e))
     return snap
@@ -376,8 +377,8 @@ def main():
             added = sorted(set(gh["netcfg"]) - set(prev["netcfg"]))
             if added:
                 strong.append(f"pq-devnets: new network-configs {', '.join(added)}")
-        if gh.get("specsPq") and prev.get("specsPq") and gh["specsPq"] != prev["specsPq"]:
-            strong.append(f"consensus-specs pq: {prev['specsPq'][:8]} -> {gh['specsPq'][:8]} ({gh.get('specsPqDate', '')})")
+        if gh.get("specsRelease") and prev.get("specsRelease") and gh["specsRelease"] != prev["specsRelease"]:
+            strong.append(f"consensus-specs release: {prev['specsRelease']} -> {gh['specsRelease']} ({gh.get('specsReleaseDate', '')})")
         if heads and prev.get("heads") is not None:
             for b in sorted(set(heads) - set(prev["heads"])):
                 strong.append(f"lodestar: NEW branch {b} @ {heads[b][:10]}")
@@ -423,7 +424,7 @@ def main():
 
     lines.append(
         f"Context: lodestar pq heads {json.dumps({k: v[:8] for k, v in heads.items()})}; "
-        f"consensus-specs pq {gh.get('specsPq', prev.get('specsPq', '?'))[:8]}; archive export {arch_time or '?'}; "
+        f"consensus-specs release {gh.get('specsRelease', prev.get('specsRelease', '?'))}; archive export {arch_time or '?'}; "
         f"live reader {live_status}{(' (last ok ' + live_last_ok + 'Z)') if live_last_ok else ''}; "
         f"checked {iso(now_utc())} in {time.time() - t0:.1f}s"
     )
@@ -431,7 +432,7 @@ def main():
     state = {
         "docs": gh.get("docs", prev.get("docs", {})),
         "netcfg": gh.get("netcfg", prev.get("netcfg")),
-        "specsPq": gh.get("specsPq", prev.get("specsPq")),
+        "specsRelease": gh.get("specsRelease", prev.get("specsRelease")),
         "heads": heads or prev.get("heads", {}),
         "imgOk": img_ok,
         "archCommit": arch_head or prev.get("archCommit"),

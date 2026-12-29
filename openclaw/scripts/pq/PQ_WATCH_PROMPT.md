@@ -16,7 +16,7 @@ This run started because `scripts/pq/pq_devnet_watch.py` found a delta (appended
 
 ## Procedure
 
-1. Read the delta. Then read whatever it points at, at the source: the changed `md/` doc (`gh api repos/ethpandaops/pq-devnets/contents/md/<f> --jq .content | base64 -d`, and the commit diff), consensus-specs `pq` commits since the previous head, and the full archive thread around each strong Discord message.
+1. Read the delta. Then read whatever it points at, at the source: the changed `md/` doc (`gh api repos/ethpandaops/pq-devnets/contents/md/<f> --jq .content | base64 -d`, and the commit diff), the new consensus-specs release and its diff from the previous tag (the `pq` branch was deleted 2026-12-28; devnets pin releases such as `v1.7.3`, and the watcher tracks `releases/latest`), and the full archive thread around each strong Discord message.
 2. Work out the **current and next devnet**, the Lodestar branch each requires, and the deadline if one is stated ("images ready tomorrow", "rolling out at ...").
 3. For each signal, decide one of:
    - **A. Lodestar must change** (missing spec change, config/param, constant, telemetry field, protocol parameter, a fix the devnet needs, a cherry-pick of a merged `unstable` fix) → go to step 4.

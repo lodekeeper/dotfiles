@@ -231,3 +231,5 @@ Clean up Kurtosis enclaves and temporary images as soon as they are no longer ne
 Backstop for anything left behind, including enclaves Nico started: a STOPPED enclave created more than ~8 hours ago is safe to remove. Never remove a RUNNING enclave, or a young one you don't own, without asking.
 
 Docker-wide pruning (`docker builder prune`, `docker image prune -a`) only with Nico's explicit OK for that run; `docker system/volume/network prune` never (mainnet/validator services share the host).
+
+Even with that OK, keep `openclaw-sandbox:*` images. Only short-lived mail_reader runs use them, so they look unused, and losing them breaks security-report intake: the 12-27 `image prune -a` removed `openclaw-sandbox:trixie-slim` and the uid 23-25 forwards failed on 12-28. Prune per tag with `docker rmi` and leave those images out. Afterwards, check that `openclaw sandbox explain --agent mail_reader` still works; if the image is gone, rebuild it with the openclaw package's `scripts/sandbox-image-build.sh`.
