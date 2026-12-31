@@ -209,6 +209,13 @@ def stale_images(heads, prev_heads, prev_img_ok, errors):
             errors.append(f"docker hub: {e}")
             return issues, img_ok
     triggered = triggered_builds()
+    # Known, acknowledged missing images (branch -> sha12) that can't be fixed from our side, e.g. a branch the
+    # builder config doesn't cover yet. An ack (sha prefix, >= 7 chars) only matches that head, so it lapses when the branch moves.
+    try:
+        with open(os.path.join(LIVE_DIR, "image-ack.json")) as f:
+            acked = json.load(f)
+    except Exception:  # noqa: BLE001
+        acked = {}
     for b in todo:
         sha7 = heads[b][:7]
         want = [f"{b}-{sha7}", f"{b}-linux-amd64-{sha7}", f"{b}-linux-arm64-{sha7}"]
@@ -227,7 +234,8 @@ def stale_images(heads, prev_heads, prev_img_ok, errors):
         if age_min > 7 * 24 * 60:
             img_ok[b] = heads[b]  # old branch, not an active devnet target; don't nag
             continue
-        if age_min >= IMAGE_GRACE_MIN:
+        ack = str(acked.get(b, ""))
+        if age_min >= IMAGE_GRACE_MIN and not (len(ack) >= 7 and heads[b].startswith(ack[:12])):
             issues.append(f"image missing for ChainSafe/lodestar@{b} head {sha7} (pushed {iso(d)}): {', '.join(missing)}")
     return issues, img_ok
 
