@@ -114,6 +114,18 @@ def snapshot_github(errors):
         # The `pq` branch is gone (PQ forks live on master since v1.7.x); devnets pin releases instead.
         out = gh_api("repos/ethereum/consensus-specs/releases/latest", jq=".tag_name + \" \" + .published_at")
         tag, date = out.split()
+        # A tag can exist hours before its GitHub release is published (v1.7.5, 2026-12-31), so also take the
+        # highest plain vX.Y.Z tag.
+        rc, tags_out, _ = sh(["git", "ls-remote", "--tags", "--refs", "https://github.com/ethereum/consensus-specs.git", "refs/tags/v*"], 15)
+        if rc == 0:
+            def semver(t):
+                m = re.fullmatch(r"v(\d+)\.(\d+)\.(\d+)", t)
+                return tuple(int(x) for x in m.groups()) if m else None
+            tagged = [t for t in (line.split("refs/tags/")[-1] for line in tags_out.splitlines()) if semver(t)]
+            if tagged:
+                top = max(tagged, key=semver)
+                if semver(tag) is None or semver(top) > semver(tag):
+                    tag, date = top, "tag-only (no GitHub release yet)"
         snap["specsRelease"] = tag
         snap["specsReleaseDate"] = date
     except Exception as e:  # noqa: BLE001
