@@ -46,13 +46,21 @@ PQ_CHANNELS = ("pq-cl", "pq-networking", "pq-general", "pq-el")
 # 2026-12-17 00:57Z, and two runs missed it). Only messages naming a PQ devnet are kept.
 # hegota-devnet added 2026-12-23: its v1.7.2 retarget (parithosh #interop 13:02Z) never reached the job.
 # izar-devnet added 2026-12-24: parithosh #interop 15:24Z named izar-devnet-0 as a focus devnet (no sheet yet).
-X_CHANNELS = ("interop-",)
-X_CHANNEL_RE = re.compile(r"orb[- ]?devnet|pq-devnet|pq[- ]orbit|pq[- ]gasper|hegota[- ]?devnet|izar[- ]?devnet", re.I)
+# heze-devnet added 2027-01-01: announced in #interop/#execution-dev 12-31 (sheet, branch requests, Prysm/ethlambda
+# ready), none of it reached the job. Also scan #execution-dev/#consensus-dev, and catch any new ethpandaops devnet
+# sheet or client-branch request by shape, so an unlisted devnet family still gets one model turn.
+X_CHANNELS = ("interop-", "execution-dev", "consensus-dev")
+X_CHANNEL_RE = re.compile(
+    r"orb[- ]?devnet|pq-devnet|pq[- ]orbit|pq[- ]gasper|hegota[- ]?devnet|izar[- ]?devnet|heze[- ]?devnet|"
+    r"notes\.ethereum\.org/@ethpandaops/[a-z0-9-]+-devnet-\d+|[a-z0-9]+-devnet-\d+`?\s+branch(es)?",
+    re.I,
+)
 # Devnet operators / client-facing people whose every pq-cl message counts as strong.
 STRONG_AUTHORS = {"barnabasbusa", "samcm", "parithosh", "pk910"}
 STRONG_RE = re.compile(
     r"lodestar|chainsafe|nflaig|nc1234|ensi|<@&\d+>|all (cls|clients|client teams)|client teams|"
-    r"(images?|branch(es)?) (ready|building|updated|needed|missing)|need(ed)? client images|"
+    r"(images?|branch(es)?) (is |are )?(ready|building|updated|needed|missing)|need(ed)? client images|"
+    r"branch(es)? from (the )?(clients|cls|client teams)|notes\.ethereum\.org/@ethpandaops/[a-z0-9-]+-devnet-\d+|"
     r"pq-devnet-\d+[-\w]*|orb[- ]?devnet[- ]?\d*|rolling out|roll(ing)? out|shutting down devnet|launch(ing)? (devnet|pq)|"
     r"upstream(ed)? for|please (update|rebuild)|can we (still )?expect",
     re.I,

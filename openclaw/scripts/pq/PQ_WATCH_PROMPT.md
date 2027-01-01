@@ -34,6 +34,10 @@ This run started because `scripts/pq/pq_devnet_watch.py` found a delta (appended
 6. Open the PR: confirm `gh auth status` shows `lodekeeper`. Commit with `git -c user.name=lodekeeper -c user.email=lodekeeper@users.noreply.github.com commit -S`, push to `fork`, then `gh pr create -R ChainSafe/lodestar --base <branch> --head lodekeeper:<branch-name>`. Body: the trigger with a link or quote (doc commit, Discord ts + author, spec commit), what changed, the verification that ran, and `cc @ensi321`. Never push to origin, never force-push, never merge.
 7. Record it: add or update a `[topic:18077]` entry in `~/.openclaw/workspace/BACKLOG.md` (PR link, base, status), and append to today's `memory/YYYY-MM-DD.md`. The existing `github-notifications` / `monitor-open-pr-ci` automations pick up review comments on lodekeeper PRs.
 
+## Newly announced devnets
+
+A new ethpandaops sheet or a client-branch request for a devnet family (e.g. `heze-devnet-0`) is a lag signal only if Lodestar has neither a matching branch nor a stated alternative. Check `reported.json` and the channel first: on 2027-01-01 Nico said in #consensus-dev that Lodestar runs heze-devnet-0 from `unstable`. If Lodestar's position is known, verify the image (`ethpandaops/lodestar:<branch>-<sha7>`, both arches) and reply `NO_REPLY` unless it's missing or stale.
+
 ## Live devnet health
 
 The `Devnet health monitor` automation owns node-health alerts. Only check health here when the delta is about a rollout or upgrade, to answer one question: is Lodestar running the image the devnet expects, and is it at head? Use `panda devnets`, then `bash ~/.openclaw/workspace/skills/devnet-debug/scripts/net-health.sh <network>`.
