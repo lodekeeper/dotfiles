@@ -15,7 +15,7 @@ Signals:
     - ethpandaops/pq-devnets md/pq-devnet-*.md spec docs added/changed
     - ethpandaops/pq-devnets network-configs/ devnet dirs added/removed
     - ethereum/consensus-specs latest release tag changed (devnets pin releases; the `pq` branch was deleted 2026-12-28)
-    - ChainSafe/lodestar pq*/orb*/hegota*/izar* branch created/deleted (head moves are NC's/Nico's work; context only)
+    - ChainSafe/lodestar pq*/orb*/hegota*/izar*/heze* branch created/deleted (head moves are NC's/Nico's work; context only)
     - ethpandaops/lodestar:<branch>-<sha7> image missing for a recently pushed pq branch head
     - live Eth R&D #pq-cl/#pq-networking messages from the Discord spool (written by the
       Discord-created `pq-cl live reader` automation via scripts/pq/pq_discord_spool.py)
@@ -142,7 +142,7 @@ def snapshot_github(errors):
 
 
 def snapshot_lodestar(errors):
-    rc, out, err = sh(["git", "ls-remote", "https://github.com/ChainSafe/lodestar.git", "refs/heads/pq*", "refs/heads/orb*", "refs/heads/hegota*", "refs/heads/izar*"], 15)
+    rc, out, err = sh(["git", "ls-remote", "https://github.com/ChainSafe/lodestar.git", "refs/heads/pq*", "refs/heads/orb*", "refs/heads/hegota*", "refs/heads/izar*", "refs/heads/heze*"], 15)
     if rc != 0:
         errors.append(f"ls-remote lodestar: {err.strip()[:200]}")
         return {}
